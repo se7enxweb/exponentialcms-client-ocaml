@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.0.1
+
+- Added: The OCaml client of the content REST API `/api/content/v1`, generated from the kernel's core contract
+  (OpenAPI 3.1, schema da5fb4df49c5): a module with a record and its decoder for every schema and a function for every
+  operation, each with a `_with_meta` variant that gives the headers of the answer.
+- Added: Requests on Lwt and cohttp-lwt-unix (HTTPS through ocaml-tls) with a client record (base URL, language, image
+  aliases, bearer token or API key, user agent, timeout, transport); `(value, Error.t) result` with the RFC 9457
+  problem details of the API, `Retry-After`, and 304 for `?if_none_match`.
+- Added: A replaceable transport, for tests without a server and for other HTTP stacks.
+- Added: The example `children`, which lists the content below a location page by page.
+- Added: CI validates the contract, checks that the generated client, its formatting (ocamlformat) and the opam file
+  are current, runs the tests on OCaml 4.14, 5.2 and 5.3, reads a public installation over HTTPS, runs `opam lint` and
+  builds the documentation; the Contract workflow regenerates the client from the kernel's current contract and opens
+  a pull request; the Release workflow publishes a tag to GitHub releases with the source tarball and the opam file for
+  opam-repository.

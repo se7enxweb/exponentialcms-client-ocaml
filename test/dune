@@ -1,0 +1,5 @@
+(test
+ (name test_client)
+ (libraries exponentialcms-client alcotest alcotest-lwt lwt lwt.unix yojson)
+ (deps
+  (glob_files fixtures/*.json)))

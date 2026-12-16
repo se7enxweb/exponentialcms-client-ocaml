@@ -1,0 +1,34 @@
+(** The OCaml client of the Exponential content REST API ([/api/content/v1]), generated from the kernel's
+    headless contract.
+
+    {[
+      let client = Exponentialcms_client.create ~language:"eng-GB" "https://www.example.com/api/content/v1" in
+      match Lwt_main.run (Exponentialcms_client.Api.get_content client 57) with
+      | Ok content -> print_endline content.Exponentialcms_client.Models.Content.name
+      | Error error -> prerr_endline (Exponentialcms_client.Error.to_string error)
+    ]} *)
+
+module Models = Models
+module Api = Api
+module Client = Client
+module Error = Error
+module Meta = Meta
+module Transport = Transport
+module Decode = Decode
+module Contract = Contract
+
+let version = Contract.version
+(** The version of this client. *)
+
+let schema_hash = Contract.schema_hash
+(** The schema hash of the contract this client was generated from. *)
+
+let create = Client.create
+(** {!Client.create}. *)
+
+let field (content : Models.Content.t) name (decode : 'a Decode.t) : ('a option, string) result =
+  match List.assoc_opt name content.Models.Content.fields with
+  | None | Some `Null -> Ok None
+  | Some json -> Result.map_error (fun message -> name ^ ": " ^ message) (Result.map Option.some (decode json))
+(** A field of a content as a type of the contract: [field content "image" Models.Image.of_yojson]. [Ok None] when
+    the content has no such field or it is empty. *)

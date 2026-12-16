@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The newest OCaml: formatting, the documentation, opam lint and the live HTTPS check.
+  OCAML_LATEST: "5.3"
+  OCAMLFORMAT: "0.27.0"
+
+jobs:
+  # The contract in schema/ is valid OpenAPI 3.1, the generated code is what it generates (with ocamlformat) and the
+  # opam file is what dune-project generates.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python3 scripts/validate.py
+      - run: python3 scripts/generate.py
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ env.OCAML_LATEST }}
+      - run: opam install -y dune ocamlformat.${{ env.OCAMLFORMAT }}
+      - name: The generated client is current, every file is formatted and the opam file is current
+        run: |
+          opam exec -- dune build @fmt --auto-promote >/dev/null 2>&1 || true
+          opam exec -- dune build exponentialcms-client.opam
+          if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; git diff > format.patch; git diff | head -100; echo "::error::run scripts/generate.sh and dune fmt, and commit the result (the patch is the artifact format-patch)"; exit 1; fi
+      - name: The difference, as a patch
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: format-patch
+          path: format.patch
+
+  test:
+    name: test (OCaml ${{ matrix.ocaml }})
+    strategy:
+      fail-fast: false
+      matrix:
+        ocaml: ["4.14", "5.2", "5.3"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ matrix.ocaml }}
+      - run: opam install -y . --deps-only --with-test
+      - run: opam exec -- dune build
+      - run: opam exec -- dune runtest
+
+  # The example over HTTPS against a public installation: TLS and the system's CA certificates.
+  https:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ env.OCAML_LATEST }}
+      - run: opam install -y . --deps-only
+      - run: opam exec -- dune build examples/children.exe
+      - run: opam exec -- dune exec examples/children.exe -- https://doc.exponential.earth/api/content/v1 2
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ env.OCAML_LATEST }}
+      - run: opam lint exponentialcms-client.opam
+      - run: opam install -y . --deps-only --with-doc
+      - run: opam exec -- dune build @doc
+      - run: opam install -y . --dry-run
+
+  reuse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5
