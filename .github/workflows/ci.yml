@@ -12,7 +12,7 @@ permissions:
 env:
   # The newest OCaml: formatting, the documentation, opam lint and the live HTTPS check.
   OCAML_LATEST: "5.3"
-  OCAMLFORMAT: "0.27.0"
+  OCAMLFORMAT_VERSION: "0.27.0"
 
 jobs:
   # The contract in schema/ is valid OpenAPI 3.1, the generated code is what it generates (with ocamlformat) and the
@@ -30,7 +30,7 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: ${{ env.OCAML_LATEST }}
-      - run: opam install -y dune ocamlformat.${{ env.OCAMLFORMAT }}
+      - run: opam install -y dune ocamlformat.${{ env.OCAMLFORMAT_VERSION }}
       - name: The generated client is current, every file is formatted and the opam file is current
         run: |
           opam exec -- dune build @fmt --auto-promote 2>&1 | grep -v "^[-+ @]" | head -60 || true
