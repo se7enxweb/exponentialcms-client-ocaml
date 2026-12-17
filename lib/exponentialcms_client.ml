@@ -17,18 +17,19 @@ module Transport = Transport
 module Decode = Decode
 module Contract = Contract
 
-let version = Contract.version
 (** The version of this client. *)
+let version = Contract.version
 
-let schema_hash = Contract.schema_hash
 (** The schema hash of the contract this client was generated from. *)
+let schema_hash = Contract.schema_hash
 
-let create = Client.create
 (** {!Client.create}. *)
+let create = Client.create
 
+(** A field of a content as a type of the contract: [field content "image" Models.Image.of_yojson]. [Ok None]
+    when the content has no such field or it is empty. *)
 let field (content : Models.Content.t) name (decode : 'a Decode.t) : ('a option, string) result =
   match List.assoc_opt name content.Models.Content.fields with
   | None | Some `Null -> Ok None
-  | Some json -> Result.map_error (fun message -> name ^ ": " ^ message) (Result.map Option.some (decode json))
-(** A field of a content as a type of the contract: [field content "image" Models.Image.of_yojson]. [Ok None] when
-    the content has no such field or it is empty. *)
+  | Some json ->
+      Result.map_error (fun message -> name ^ ": " ^ message) (Result.map Option.some (decode json))

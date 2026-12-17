@@ -10,7 +10,6 @@ type spec = {
 }
 
 let accept = "application/json, application/problem+json"
-
 let unreserved = function 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' | '-' | '.' | '_' | '~' -> true | _ -> false
 
 let encode value =
@@ -22,8 +21,8 @@ let encode value =
     value;
   Buffer.contents buffer
 
-let segment = encode
 (** A path segment, percent-encoded ([/] too). *)
+let segment = encode
 
 let url (client : Client.t) spec =
   let given = List.filter_map (fun (name, value) -> Option.map (fun v -> (name, v)) value) spec.query in
@@ -49,7 +48,12 @@ let parse body = try Ok (Yojson.Safe.from_string body) with Yojson.Json_error me
 
 let send (client : Client.t) spec (decode : 'a Decode.t) : ('a * Meta.t, Error.t) result Lwt.t =
   let request =
-    { Transport.meth = "GET"; url = url client spec; headers = headers client spec; timeout = client.Client.timeout }
+    {
+      Transport.meth = "GET";
+      url = url client spec;
+      headers = headers client spec;
+      timeout = client.Client.timeout;
+    }
   in
   Lwt.map
     (function
@@ -72,7 +76,8 @@ let send (client : Client.t) spec (decode : 'a Decode.t) : ('a * Meta.t, Error.t
                 operation = spec.operation;
                 status = Some response.Transport.status;
                 retry_after =
-                  Option.bind (Meta.header meta.Meta.headers "retry-after") (fun v -> int_of_string_opt (String.trim v));
+                  Option.bind (Meta.header meta.Meta.headers "retry-after") (fun v ->
+                      int_of_string_opt (String.trim v));
                 meta = Some meta;
                 body = (if response.Transport.body = "" then None else Some response.Transport.body);
               }

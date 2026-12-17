@@ -2,16 +2,14 @@
 
 (** The schemas of the contract: a module with a record [t] and its decoder [of_yojson] for each.
 
-    Dates and times are strings in RFC 3339 ([2026-12-04T10:00:00+00:00]). A property the contract
-    allows to be null or absent is an option. *)
+    Dates and times are strings in RFC 3339 ([2026-12-04T10:00:00+00:00]). A property the contract allows to
+    be null or absent is an option. *)
 
 let ( let* ) = Result.bind
 
 (** An author of an authors field. *)
 module Author = struct
-  type t = {
-    name : string option;  (** [name] *)
-  }
+  type t = { name : string option  (** [name] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Author" input__ in
@@ -27,7 +25,8 @@ module Binary_file = struct
     size : int option;  (** [size] *)
     url : string option;  (** [url] *)
     stored_name : string option;  (** The name of the file in the storage. *)
-    path : string option;  (** The file in the storage, as a design links it (/var/site/storage/original/image/<name>). *)
+    path : string option;
+        (** The file in the storage, as a design links it (/var/site/storage/original/image/<name>). *)
   }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
@@ -72,7 +71,21 @@ module Location = struct
     let* url_alias = Decode.optional members__ "urlAlias" Decode.string in
     let* href = Decode.required members__ "href" Decode.string in
     let* children_href = Decode.required members__ "childrenHref" Decode.string in
-    Ok { id; remote_id; parent_id; content_id; depth; path_string; priority; hidden; invisible; url_alias; href; children_href }
+    Ok
+      {
+        id;
+        remote_id;
+        parent_id;
+        content_id;
+        depth;
+        path_string;
+        priority;
+        hidden;
+        invisible;
+        url_alias;
+        href;
+        children_href;
+      }
 end
 
 (** What every content has; the fields depend on its class. *)
@@ -116,18 +129,34 @@ module Content_base = struct
     let* location = Decode.optional members__ "location" Location.of_yojson in
     let* href = Decode.required members__ "href" Decode.string in
     let* fields = Decode.required members__ "fields" Decode.assoc in
-    Ok { id; remote_id; class_identifier; class_name; name; language; languages; main_language; published; modified; owner_id; section_id; main_location_id; url; location; href; fields }
+    Ok
+      {
+        id;
+        remote_id;
+        class_identifier;
+        class_name;
+        name;
+        language;
+        languages;
+        main_language;
+        published;
+        modified;
+        owner_id;
+        section_id;
+        main_location_id;
+        url;
+        location;
+        href;
+        fields;
+      }
 end
 
-(** Content of any class. *)
 module Content = Content_base
+(** Content of any class. *)
 
 (** A chosen option of a selection field. *)
 module Selection_option = struct
-  type t = {
-    id : int;  (** [id] *)
-    name : string option;  (** [name] *)
-  }
+  type t = { id : int;  (** [id] *) name : string option  (** [name] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Selection_option" input__ in
@@ -190,10 +219,7 @@ end
 
 (** Content_class_list. *)
 module Content_class_list = struct
-  type t = {
-    items : Content_class.t list;  (** [items] *)
-    schema_hash : string;  (** [schemaHash] *)
-  }
+  type t = { items : Content_class.t list;  (** [items] *) schema_hash : string  (** [schemaHash] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Content_class_list" input__ in
@@ -266,10 +292,7 @@ end
 
 (** A country. *)
 module Country = struct
-  type t = {
-    code : string;  (** [code] *)
-    name : string option;  (** [name] *)
-  }
+  type t = { code : string;  (** [code] *) name : string option  (** [name] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Country" input__ in
@@ -294,25 +317,17 @@ module Currency_price = struct
     Ok { currency; value; type_ }
 end
 
-(** internal or external. A value a newer installation sends and this client does not know is [Other value]. *)
+(** internal or external. A value a newer installation sends and this client does not know is [Other value].
+*)
 module Enhanced_link_type = struct
   type t =
     | Internal  (** [internal] *)
     | External  (** [external] *)
     | Other of string  (** A value this client does not know. *)
 
-  let of_string = function
-    | "internal" -> Internal
-    | "external" -> External
-    | value -> Other value
-
-  let to_string = function
-    | Internal -> "internal"
-    | External -> "external"
-    | Other value -> value
-
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    Result.map of_string (Decode.string json)
+  let of_string = function "internal" -> Internal | "external" -> External | value -> Other value
+  let to_string = function Internal -> "internal" | External -> "external" | Other value -> value
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
 end
 
 (** An enhanced link field (ngenhancedlink): a link to content of the site or to an address outside it. *)
@@ -324,7 +339,9 @@ module Enhanced_link = struct
     target : string option;  (** [target] *)
     suffix : string option;  (** [suffix] *)
     rel : string option;  (** [rel] *)
-    reference : string option;  (** The reference as stored: the content id of an internal link (content imported from another installation may keep that installation's id), the address of an external one. *)
+    reference : string option;
+        (** The reference as stored: the content id of an internal link (content imported from another
+            installation may keep that installation's id), the address of an external one. *)
     content : Content_reference.t option;  (** [content] *)
   }
 
@@ -343,10 +360,7 @@ end
 
 (** A chosen value of an enumeration field (ezenum). *)
 module Enum_value = struct
-  type t = {
-    element : string option;  (** [element] *)
-    value : string option;  (** [value] *)
-  }
+  type t = { element : string option;  (** [element] *) value : string option  (** [value] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Enum_value" input__ in
@@ -373,10 +387,7 @@ end
 
 (** A focal point in whole percent from the left and from the top. *)
 module Image_focal_point = struct
-  type t = {
-    x : int;  (** [x] *)
-    y : int;  (** [y] *)
-  }
+  type t = { x : int;  (** [x] *) y : int  (** [y] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Image_focal_point" input__ in
@@ -413,7 +424,8 @@ module Image = struct
     width : int option;  (** [width] *)
     height : int option;  (** [height] *)
     mime_type : string option;  (** [mimeType] *)
-    focal_point : Image_focal_point.t option;  (** The focal point the editor set, in whole percent of the original; null without one. *)
+    focal_point : Image_focal_point.t option;
+        (** The focal point the editor set, in whole percent of the original; null without one. *)
     variations : Image_variation.t list;  (** [variations] *)
   }
 
@@ -431,10 +443,7 @@ end
 
 (** A URL field. *)
 module Link = struct
-  type t = {
-    url : string option;  (** [url] *)
-    text : string option;  (** [text] *)
-  }
+  type t = { url : string option;  (** [url] *) text : string option  (** [text] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Link" input__ in
@@ -445,15 +454,14 @@ end
 
 (** A matrix field: its column names and its rows. *)
 module Matrix = struct
-  type t = {
-    columns : string list;  (** [columns] *)
-    rows : string option list list;  (** [rows] *)
-  }
+  type t = { columns : string list;  (** [columns] *) rows : string option list list  (** [rows] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Matrix" input__ in
     let* columns = Decode.required members__ "columns" (Decode.list Decode.string) in
-    let* rows = Decode.required members__ "rows" (Decode.list (Decode.list (Decode.nullable Decode.string))) in
+    let* rows =
+      Decode.required members__ "rows" (Decode.list (Decode.list (Decode.nullable Decode.string)))
+    in
     Ok { columns; rows }
 end
 
@@ -499,10 +507,7 @@ end
 
 (** A group of a multi-option field (ezmultioption). *)
 module Option_group = struct
-  type t = {
-    name : string option;  (** [name] *)
-    options : Option.t list;  (** [options] *)
-  }
+  type t = { name : string option;  (** [name] *) options : Option.t list  (** [options] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Option_group" input__ in
@@ -513,10 +518,7 @@ end
 
 (** An option field (ezoption): its name and its choices. *)
 module Option_list = struct
-  type t = {
-    name : string option;  (** [name] *)
-    options : Option.t list;  (** [options] *)
-  }
+  type t = { name : string option;  (** [name] *) options : Option.t list  (** [options] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Option_list" input__ in
@@ -548,10 +550,21 @@ module Price = struct
     let* discount_percent = Decode.optional members__ "discountPercent" Decode.float in
     let* discount_inc_vat = Decode.optional members__ "discountIncVat" Decode.float in
     let* discount_ex_vat = Decode.optional members__ "discountExVat" Decode.float in
-    Ok { price; inc_vat; ex_vat; vat_percent; has_discount; discount_percent; discount_inc_vat; discount_ex_vat }
+    Ok
+      {
+        price;
+        inc_vat;
+        ex_vat;
+        vat_percent;
+        has_discount;
+        discount_percent;
+        discount_inc_vat;
+        discount_ex_vat;
+      }
 end
 
-(** The values of Problem_code. A value a newer installation sends and this client does not know is [Other value]. *)
+(** The values of Problem_code. A value a newer installation sends and this client does not know is
+    [Other value]. *)
 module Problem_code = struct
   type t =
     | Bad_request  (** [bad_request] *)
@@ -586,8 +599,7 @@ module Problem_code = struct
     | Internal -> "internal"
     | Other value -> value
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    Result.map of_string (Decode.string json)
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
 end
 
 (** An error (RFC 9457, application/problem+json). *)
@@ -632,10 +644,7 @@ end
 
 (** A star rating field (ezsrrating): the average of the votes and how many there are. *)
 module Rating = struct
-  type t = {
-    average : float option;  (** [average] *)
-    count : int;  (** [count] *)
-  }
+  type t = { average : float option;  (** [average] *) count : int  (** [count] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Rating" input__ in
@@ -648,12 +657,20 @@ end
 module Rich_text_link = struct
   type t = {
     url_id : int option;  (** The url_id of the link: an entry of the table of external addresses. *)
-    url : string option;  (** The external address as stored, as data: http, https, mailto, tel or relative; null for any other scheme and for //host. Link with href. *)
-    node_id : int option;  (** The node the link names (node_id), or the node of the content the reader may read. *)
-    object_id : int option;  (** The content object the link names (object_id), or the one of the node the reader may read. *)
-    node_remote_id : string option;  (** The remote id of the node (as stored, or of the node the reader may read). *)
-    object_remote_id : string option;  (** The remote id of the content object (as stored, or of the content the reader may read). *)
-    href : string option;  (** The address the site links to; null when the reader may not read the content, it does not exist, or the address is unsafe. *)
+    url : string option;
+        (** The external address as stored, as data: http, https, mailto, tel or relative; null for any other
+            scheme and for //host. Link with href. *)
+    node_id : int option;
+        (** The node the link names (node_id), or the node of the content the reader may read. *)
+    object_id : int option;
+        (** The content object the link names (object_id), or the one of the node the reader may read. *)
+    node_remote_id : string option;
+        (** The remote id of the node (as stored, or of the node the reader may read). *)
+    object_remote_id : string option;
+        (** The remote id of the content object (as stored, or of the content the reader may read). *)
+    href : string option;
+        (** The address the site links to; null when the reader may not read the content, it does not exist,
+            or the address is unsafe. *)
     anchor : string option;  (** The anchor of the link (anchor_name), already added to href after a #. *)
   }
 
@@ -676,7 +693,10 @@ module Rich_text = struct
     html : string option;  (** Rendered HTML, as the site shows it. *)
     text : string option;  (** Plain text. *)
     xml : string option;  (** The stored XML. *)
-    links : Rich_text_link.t list;  (** Every link of the stored XML, in the order of the document, with the address the site links to (resolved with the reader's rights; at most 500 links are resolved, the others have href null). The same as RichText.links in GraphQL. *)
+    links : Rich_text_link.t list;
+        (** Every link of the stored XML, in the order of the document, with the address the site links to
+            (resolved with the reader's rights; at most 500 links are resolved, the others have href null).
+            The same as RichText.links in GraphQL. *)
   }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
@@ -690,11 +710,7 @@ end
 
 (** Version_openapi. *)
 module Version_openapi = struct
-  type t = {
-    version : string;  (** [version] *)
-    url : string;  (** [url] *)
-    hash : string;  (** [hash] *)
-  }
+  type t = { version : string;  (** [version] *) url : string;  (** [url] *) hash : string  (** [hash] *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Version_openapi" input__ in
@@ -747,4 +763,3 @@ module Version = struct
     let* classes = Decode.required members__ "classes" Decode.int in
     Ok { api; api_versions; openapi; schema_hash; graphql; kernel; siteaccess; classes }
 end
-

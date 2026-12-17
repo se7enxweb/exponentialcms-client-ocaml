@@ -10,10 +10,10 @@ type t = {
   headers : (string * string) list;  (** Every header of the answer, names in lower case. *)
 }
 
+(** The first value of a header, by its name in any case. *)
 let header headers name =
   let name = String.lowercase_ascii name in
   List.find_map (fun (key, value) -> if String.lowercase_ascii key = name then Some value else None) headers
-(** The first value of a header, by its name in any case. *)
 
 let tags = function
   | None -> []
@@ -32,11 +32,12 @@ let make status headers =
     cache_tags = tags (header headers "x-exponential-cache-tags");
     request_id = header headers "x-request-id";
     rate_limit_remaining =
-      Option.bind (header headers "x-ratelimit-remaining") (fun value -> int_of_string_opt (String.trim value));
+      Option.bind (header headers "x-ratelimit-remaining") (fun value ->
+          int_of_string_opt (String.trim value));
     headers;
   }
 
+(** Whether the answer follows the contract this client was generated from ({!Contract.schema_hash}).
+    [Some false] means the site's contract changed: the client still reads what it knows, and a regenerated
+    client knows the rest. [None] when the answer did not say. *)
 let schema_matches meta = Option.map (String.equal Contract.schema_hash) meta.schema
-(** Whether the answer follows the contract this client was generated from ({!Contract.schema_hash}). [Some false]
-    means the site's contract changed: the client still reads what it knows, and a regenerated client knows the
-    rest. [None] when the answer did not say. *)

@@ -4,7 +4,6 @@ module E = Exponentialcms_client
 module M = E.Models
 
 let ( let* ) = Lwt.bind
-
 let read file = In_channel.with_open_bin (Filename.concat "fixtures" file) In_channel.input_all
 let base = "https://www.example.com/api/content/v1"
 
@@ -19,11 +18,7 @@ let stub ?(status = 200) ?(headers = []) body =
 
 let request seen = match !seen with Some r -> r | None -> Alcotest.fail "no request was sent"
 let header (r : E.Transport.request) name = List.assoc_opt name r.E.Transport.headers
-
-let ok = function
-  | Ok value -> value
-  | Error error -> Alcotest.fail (E.Error.to_string error)
-
+let ok = function Ok value -> value | Error error -> Alcotest.fail (E.Error.to_string error)
 let error = function Ok _ -> Alcotest.fail "expected an error" | Error error -> error
 
 let test_get_content _ () =
@@ -34,12 +29,17 @@ let test_get_content _ () =
   let r = request seen in
   Alcotest.(check string) "url" (base ^ "/content/57?lang=eng-GB") r.E.Transport.url;
   Alcotest.(check (option string)) "token" (Some "Bearer expk_secret") (header r "Authorization");
-  Alcotest.(check (option string)) "accept" (Some "application/json, application/problem+json") (header r "Accept");
-  Alcotest.(check (option string)) "agent" (Some ("exponentialcms-client-ocaml/" ^ E.version)) (header r "User-Agent");
+  Alcotest.(check (option string))
+    "accept" (Some "application/json, application/problem+json") (header r "Accept");
+  Alcotest.(check (option string))
+    "agent"
+    (Some ("exponentialcms-client-ocaml/" ^ E.version))
+    (header r "User-Agent");
   Alcotest.(check int) "id" 57 content.M.Content.id;
   Alcotest.(check string) "name" "Hello" content.M.Content.name;
   Alcotest.(check (list string)) "languages" [ "eng-GB"; "ger-DE" ] content.M.Content.languages;
-  Alcotest.(check (option int)) "location" (Some 59)
+  Alcotest.(check (option int))
+    "location" (Some 59)
     (Option.map (fun (l : M.Location.t) -> l.M.Location.id) content.M.Content.location);
   Alcotest.(check (option string)) "etag" (Some "\"v1\"") meta.E.Meta.etag;
   Lwt.return_unit
@@ -52,7 +52,8 @@ let test_fields _ () =
   (match E.field content "image" M.Image.of_yojson with
   | Ok (Some image) ->
       Alcotest.(check (option int)) "width" (Some 800) image.M.Image.width;
-      Alcotest.(check (option int)) "focal x" (Some 50)
+      Alcotest.(check (option int))
+        "focal x" (Some 50)
         (Option.map (fun (p : M.Image_focal_point.t) -> p.M.Image_focal_point.x) image.M.Image.focal_point);
       Alcotest.(check int) "variations" 1 (List.length image.M.Image.variations)
   | Ok None -> Alcotest.fail "no image"
@@ -72,11 +73,15 @@ let test_list_children _ () =
   let transport, seen = stub (read "page.json") in
   let client = E.create ~language:"eng-GB" ~image_aliases:"large" ~transport base in
   let* result =
-    E.Api.list_children ~lang:"ger-DE" ~limit:2 ~sort:`Published ~order:`Desc ~class_:"article,folder" client 2
+    E.Api.list_children ~lang:"ger-DE" ~limit:2 ~sort:`Published ~order:`Desc ~class_:"article,folder" client
+      2
   in
   let page = ok result in
-  Alcotest.(check string) "url"
-    (base ^ "/locations/2/children?lang=ger-DE&limit=2&sort=PUBLISHED&order=DESC&class=article%2Cfolder&imageAliases=large")
+  Alcotest.(check string)
+    "url"
+    (base
+   ^ "/locations/2/children?lang=ger-DE&limit=2&sort=PUBLISHED&order=DESC&class=article%2Cfolder&imageAliases=large"
+    )
     (request seen).E.Transport.url;
   Alcotest.(check int) "total" 42 page.M.Content_page.total;
   Alcotest.(check (option string)) "cursor" (Some "ZXhwOjk=") page.M.Content_page.next_cursor;
@@ -91,7 +96,10 @@ let test_encoding _ () =
   let transport, seen = stub (read "page.json") in
   let client = E.create ~transport base in
   let* _ = E.Api.search ~parent_location_id:2 client "café & co" in
-  Alcotest.(check string) "query" (base ^ "/search?q=caf%C3%A9%20%26%20co&parentLocationId=2") (request seen).E.Transport.url;
+  Alcotest.(check string)
+    "query"
+    (base ^ "/search?q=caf%C3%A9%20%26%20co&parentLocationId=2")
+    (request seen).E.Transport.url;
   Lwt.return_unit
 
 let test_version _ () =
@@ -105,7 +113,8 @@ let test_version _ () =
   Lwt.return_unit
 
 let problem code status =
-  Printf.sprintf {|{"type":"about:blank","title":"Problem","status":%d,"code":"%s","detail":"why","requestId":"r1"}|}
+  Printf.sprintf
+    {|{"type":"about:blank","title":"Problem","status":%d,"code":"%s","detail":"why","requestId":"r1"}|}
     status code
 
 let test_not_found _ () =
@@ -154,13 +163,17 @@ let test_decode_error _ () =
   (match (error result).E.Error.reason with E.Error.Decode _ -> () | _ -> Alcotest.fail "not JSON");
   let transport, _ = stub ~status:500 "<html>" in
   let* result = E.Api.resolve_path (E.create ~transport base) "/" in
-  (match (error result).E.Error.reason with E.Error.Status -> () | _ -> Alcotest.fail "expected a status error");
+  (match (error result).E.Error.reason with
+  | E.Error.Status -> ()
+  | _ -> Alcotest.fail "expected a status error");
   Lwt.return_unit
 
 let test_transport_error _ () =
   let transport _ = Lwt.return (Error "refused") in
   let* result = E.Api.get_content (E.create ~transport base) 57 in
-  (match (error result).E.Error.reason with E.Error.Transport "refused" -> () | _ -> Alcotest.fail "transport");
+  (match (error result).E.Error.reason with
+  | E.Error.Transport "refused" -> ()
+  | _ -> Alcotest.fail "transport");
   Lwt.return_unit
 
 let test_openapi _ () =
@@ -202,7 +215,13 @@ let test_cohttp _ () =
     let* () =
       Lwt_io.write output
         (Printf.sprintf
-           "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nETag: \"v9\"\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s"
+           "HTTP/1.1 200 OK\r\n\
+            Content-Type: application/json\r\n\
+            ETag: \"v9\"\r\n\
+            Content-Length: %d\r\n\
+            Connection: close\r\n\
+            \r\n\
+            %s"
            (String.length body) body)
     in
     let* () = Lwt_io.flush output in
@@ -241,5 +260,6 @@ let () =
              Alcotest_lwt.test_case "transport" `Quick test_transport_error;
            ] );
          ( "client",
-           [ Alcotest_lwt.test_case "pp" `Quick test_pp; Alcotest_lwt.test_case "cohttp" `Quick test_cohttp ] );
+           [ Alcotest_lwt.test_case "pp" `Quick test_pp; Alcotest_lwt.test_case "cohttp" `Quick test_cohttp ]
+         );
        ])

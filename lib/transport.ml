@@ -8,17 +8,14 @@ type request = {
   timeout : float;  (** Seconds. *)
 }
 
-type response = {
-  status : int;
-  headers : (string * string) list;  (** Names in lower case. *)
-  body : string;
-}
+type response = { status : int; headers : (string * string) list;  (** Names in lower case. *) body : string }
 
 type t = request -> (response, string) result Lwt.t
 (** A transport: [Error message] when there is no answer. *)
 
 let rng = lazy (Mirage_crypto_rng_unix.use_default ())
 
+(** HTTP and HTTPS on cohttp-lwt-unix; HTTPS through ocaml-tls, with the system's CA certificates. *)
 let cohttp : t =
  fun request ->
   Lazy.force rng;
@@ -46,4 +43,3 @@ let cohttp : t =
     Lwt.return (Error (Printf.sprintf "no answer within %g seconds" request.timeout))
   in
   Lwt.pick [ call; timeout ]
-(** HTTP and HTTPS on cohttp-lwt-unix; HTTPS through ocaml-tls, with the system's CA certificates. *)
