@@ -321,7 +321,7 @@ def ordered(contract):
 def models(contract):
     out = [HEADER, "(** The schemas of the contract: a module with a record [t] and its decoder [of_yojson] for each.\n\n"
            "    Dates and times are strings in RFC 3339 ([2026-12-04T10:00:00+00:00]). A property the contract\n"
-           "    allows to be null or absent is an option. *)\n\n"]
+           "    allows to be null or absent is an option. *)\n\nlet ( let* ) = Result.bind\n\n"]
     for module in ordered(contract):
         entry = contract.types[module]
         if entry[0] == "alias":
@@ -354,14 +354,13 @@ def models(contract):
                     note = (note + " " if note else "") + "(RFC 3339 date and time)"
                 note = note or f"[{code(prop)}]"
                 out.append(f"    {field} : {ocaml_type(ir)};  (** {note} *)\n")
-            out.append("  }\n\n  let of_yojson (json : Yojson.Safe.t) : (t, string) result =\n"
-                       "    let open Decode in\n"
-                       f"    let* fields = obj {json.dumps(module)} json in\n")
+            out.append("  }\n\n  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =\n"
+                       f"    let* members__ = Decode.obj {json.dumps(module)} input__ in\n")
             for prop, field, ir, _, _ in fields:
                 if ir[0] == "option":
-                    out.append(f"    let* {field} = optional fields {json.dumps(prop)} {decoder(ir[1])} in\n")
+                    out.append(f"    let* {field} = Decode.optional members__ {json.dumps(prop)} {decoder(ir[1])} in\n")
                 else:
-                    out.append(f"    let* {field} = required fields {json.dumps(prop)} {decoder(ir)} in\n")
+                    out.append(f"    let* {field} = Decode.required members__ {json.dumps(prop)} {decoder(ir)} in\n")
             names = "; ".join(f for _, f, _, _, _ in fields)
             out.append(f"    Ok {{ {names} }}\nend\n\n")
     return "".join(out)

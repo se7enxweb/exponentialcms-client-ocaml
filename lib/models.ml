@@ -5,16 +5,17 @@
     Dates and times are strings in RFC 3339 ([2026-12-04T10:00:00+00:00]). A property the contract
     allows to be null or absent is an option. *)
 
+let ( let* ) = Result.bind
+
 (** An author of an authors field. *)
 module Author = struct
   type t = {
     name : string option;  (** [name] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Author" json in
-    let* name = optional fields "name" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Author" input__ in
+    let* name = Decode.optional members__ "name" Decode.string in
     Ok { name }
 end
 
@@ -29,15 +30,14 @@ module Binary_file = struct
     path : string option;  (** The file in the storage, as a design links it (/var/site/storage/original/image/<name>). *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Binary_file" json in
-    let* file_name = optional fields "fileName" Decode.string in
-    let* mime_type = optional fields "mimeType" Decode.string in
-    let* size = optional fields "size" Decode.int in
-    let* url = optional fields "url" Decode.string in
-    let* stored_name = optional fields "storedName" Decode.string in
-    let* path = optional fields "path" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Binary_file" input__ in
+    let* file_name = Decode.optional members__ "fileName" Decode.string in
+    let* mime_type = Decode.optional members__ "mimeType" Decode.string in
+    let* size = Decode.optional members__ "size" Decode.int in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* stored_name = Decode.optional members__ "storedName" Decode.string in
+    let* path = Decode.optional members__ "path" Decode.string in
     Ok { file_name; mime_type; size; url; stored_name; path }
 end
 
@@ -58,21 +58,20 @@ module Location = struct
     children_href : string;  (** [childrenHref] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Location" json in
-    let* id = required fields "id" Decode.int in
-    let* remote_id = optional fields "remoteId" Decode.string in
-    let* parent_id = optional fields "parentId" Decode.int in
-    let* content_id = required fields "contentId" Decode.int in
-    let* depth = required fields "depth" Decode.int in
-    let* path_string = required fields "pathString" Decode.string in
-    let* priority = required fields "priority" Decode.int in
-    let* hidden = required fields "hidden" Decode.bool in
-    let* invisible = required fields "invisible" Decode.bool in
-    let* url_alias = optional fields "urlAlias" Decode.string in
-    let* href = required fields "href" Decode.string in
-    let* children_href = required fields "childrenHref" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Location" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* remote_id = Decode.optional members__ "remoteId" Decode.string in
+    let* parent_id = Decode.optional members__ "parentId" Decode.int in
+    let* content_id = Decode.required members__ "contentId" Decode.int in
+    let* depth = Decode.required members__ "depth" Decode.int in
+    let* path_string = Decode.required members__ "pathString" Decode.string in
+    let* priority = Decode.required members__ "priority" Decode.int in
+    let* hidden = Decode.required members__ "hidden" Decode.bool in
+    let* invisible = Decode.required members__ "invisible" Decode.bool in
+    let* url_alias = Decode.optional members__ "urlAlias" Decode.string in
+    let* href = Decode.required members__ "href" Decode.string in
+    let* children_href = Decode.required members__ "childrenHref" Decode.string in
     Ok { id; remote_id; parent_id; content_id; depth; path_string; priority; hidden; invisible; url_alias; href; children_href }
 end
 
@@ -98,26 +97,25 @@ module Content_base = struct
     fields : (string * Yojson.Safe.t) list;  (** [fields] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Content_base" json in
-    let* id = required fields "id" Decode.int in
-    let* remote_id = required fields "remoteId" Decode.string in
-    let* class_identifier = required fields "classIdentifier" Decode.string in
-    let* class_name = required fields "className" Decode.string in
-    let* name = required fields "name" Decode.string in
-    let* language = required fields "language" Decode.string in
-    let* languages = required fields "languages" (Decode.list Decode.string) in
-    let* main_language = required fields "mainLanguage" Decode.string in
-    let* published = optional fields "published" Decode.string in
-    let* modified = optional fields "modified" Decode.string in
-    let* owner_id = optional fields "ownerId" Decode.int in
-    let* section_id = optional fields "sectionId" Decode.int in
-    let* main_location_id = optional fields "mainLocationId" Decode.int in
-    let* url = optional fields "url" Decode.string in
-    let* location = optional fields "location" Location.of_yojson in
-    let* href = required fields "href" Decode.string in
-    let* fields = required fields "fields" Decode.assoc in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Content_base" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* remote_id = Decode.required members__ "remoteId" Decode.string in
+    let* class_identifier = Decode.required members__ "classIdentifier" Decode.string in
+    let* class_name = Decode.required members__ "className" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* languages = Decode.required members__ "languages" (Decode.list Decode.string) in
+    let* main_language = Decode.required members__ "mainLanguage" Decode.string in
+    let* published = Decode.optional members__ "published" Decode.string in
+    let* modified = Decode.optional members__ "modified" Decode.string in
+    let* owner_id = Decode.optional members__ "ownerId" Decode.int in
+    let* section_id = Decode.optional members__ "sectionId" Decode.int in
+    let* main_location_id = Decode.optional members__ "mainLocationId" Decode.int in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* location = Decode.optional members__ "location" Location.of_yojson in
+    let* href = Decode.required members__ "href" Decode.string in
+    let* fields = Decode.required members__ "fields" Decode.assoc in
     Ok { id; remote_id; class_identifier; class_name; name; language; languages; main_language; published; modified; owner_id; section_id; main_location_id; url; location; href; fields }
 end
 
@@ -131,11 +129,10 @@ module Selection_option = struct
     name : string option;  (** [name] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Selection_option" json in
-    let* id = required fields "id" Decode.int in
-    let* name = optional fields "name" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Selection_option" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* name = Decode.optional members__ "name" Decode.string in
     Ok { id; name }
 end
 
@@ -152,17 +149,16 @@ module Content_class_field = struct
     options : Selection_option.t list option;  (** [options] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Content_class_field" json in
-    let* identifier = required fields "identifier" Decode.string in
-    let* name = required fields "name" Decode.string in
-    let* description = optional fields "description" Decode.string in
-    let* datatype = required fields "datatype" Decode.string in
-    let* required = required fields "required" Decode.bool in
-    let* translatable = required fields "translatable" Decode.bool in
-    let* searchable = required fields "searchable" Decode.bool in
-    let* options = optional fields "options" (Decode.list Selection_option.of_yojson) in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Content_class_field" input__ in
+    let* identifier = Decode.required members__ "identifier" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* description = Decode.optional members__ "description" Decode.string in
+    let* datatype = Decode.required members__ "datatype" Decode.string in
+    let* required = Decode.required members__ "required" Decode.bool in
+    let* translatable = Decode.required members__ "translatable" Decode.bool in
+    let* searchable = Decode.required members__ "searchable" Decode.bool in
+    let* options = Decode.optional members__ "options" (Decode.list Selection_option.of_yojson) in
     Ok { identifier; name; description; datatype; required; translatable; searchable; options }
 end
 
@@ -179,17 +175,16 @@ module Content_class = struct
     items_href : string;  (** [itemsHref] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Content_class" json in
-    let* identifier = required fields "identifier" Decode.string in
-    let* name = required fields "name" Decode.string in
-    let* description = optional fields "description" Decode.string in
-    let* schema = required fields "schema" Decode.string in
-    let* graphql_type = required fields "graphqlType" Decode.string in
-    let* container = required fields "container" Decode.bool in
-    let* fields = required fields "fields" (Decode.list Content_class_field.of_yojson) in
-    let* items_href = required fields "itemsHref" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Content_class" input__ in
+    let* identifier = Decode.required members__ "identifier" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* description = Decode.optional members__ "description" Decode.string in
+    let* schema = Decode.required members__ "schema" Decode.string in
+    let* graphql_type = Decode.required members__ "graphqlType" Decode.string in
+    let* container = Decode.required members__ "container" Decode.bool in
+    let* fields = Decode.required members__ "fields" (Decode.list Content_class_field.of_yojson) in
+    let* items_href = Decode.required members__ "itemsHref" Decode.string in
     Ok { identifier; name; description; schema; graphql_type; container; fields; items_href }
 end
 
@@ -200,11 +195,10 @@ module Content_class_list = struct
     schema_hash : string;  (** [schemaHash] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Content_class_list" json in
-    let* items = required fields "items" (Decode.list Content_class.of_yojson) in
-    let* schema_hash = required fields "schemaHash" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Content_class_list" input__ in
+    let* items = Decode.required members__ "items" (Decode.list Content_class.of_yojson) in
+    let* schema_hash = Decode.required members__ "schemaHash" Decode.string in
     Ok { items; schema_hash }
 end
 
@@ -216,12 +210,11 @@ module Page_links = struct
     prev : string option;  (** [prev] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Page_links" json in
-    let* self = required fields "self" Decode.string in
-    let* next = optional fields "next" Decode.string in
-    let* prev = optional fields "prev" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Page_links" input__ in
+    let* self = Decode.required members__ "self" Decode.string in
+    let* next = Decode.optional members__ "next" Decode.string in
+    let* prev = Decode.optional members__ "prev" Decode.string in
     Ok { self; next; prev }
 end
 
@@ -236,15 +229,14 @@ module Content_page = struct
     links : Page_links.t;  (** [links] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Content_page" json in
-    let* items = required fields "items" (Decode.list Content.of_yojson) in
-    let* total = required fields "total" Decode.int in
-    let* limit = required fields "limit" Decode.int in
-    let* offset = required fields "offset" Decode.int in
-    let* next_cursor = optional fields "nextCursor" Decode.string in
-    let* links = required fields "links" Page_links.of_yojson in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Content_page" input__ in
+    let* items = Decode.required members__ "items" (Decode.list Content.of_yojson) in
+    let* total = Decode.required members__ "total" Decode.int in
+    let* limit = Decode.required members__ "limit" Decode.int in
+    let* offset = Decode.required members__ "offset" Decode.int in
+    let* next_cursor = Decode.optional members__ "nextCursor" Decode.string in
+    let* links = Decode.required members__ "links" Page_links.of_yojson in
     Ok { items; total; limit; offset; next_cursor; links }
 end
 
@@ -260,16 +252,15 @@ module Content_reference = struct
     href : string;  (** [href] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Content_reference" json in
-    let* id = required fields "id" Decode.int in
-    let* remote_id = required fields "remoteId" Decode.string in
-    let* class_identifier = required fields "classIdentifier" Decode.string in
-    let* name = required fields "name" Decode.string in
-    let* main_location_id = optional fields "mainLocationId" Decode.int in
-    let* url = optional fields "url" Decode.string in
-    let* href = required fields "href" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Content_reference" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* remote_id = Decode.required members__ "remoteId" Decode.string in
+    let* class_identifier = Decode.required members__ "classIdentifier" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* main_location_id = Decode.optional members__ "mainLocationId" Decode.int in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* href = Decode.required members__ "href" Decode.string in
     Ok { id; remote_id; class_identifier; name; main_location_id; url; href }
 end
 
@@ -280,11 +271,10 @@ module Country = struct
     name : string option;  (** [name] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Country" json in
-    let* code = required fields "code" Decode.string in
-    let* name = optional fields "name" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Country" input__ in
+    let* code = Decode.required members__ "code" Decode.string in
+    let* name = Decode.optional members__ "name" Decode.string in
     Ok { code; name }
 end
 
@@ -296,12 +286,11 @@ module Currency_price = struct
     type_ : int option;  (** [type] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Currency_price" json in
-    let* currency = required fields "currency" Decode.string in
-    let* value = optional fields "value" Decode.float in
-    let* type_ = optional fields "type" Decode.int in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Currency_price" input__ in
+    let* currency = Decode.required members__ "currency" Decode.string in
+    let* value = Decode.optional members__ "value" Decode.float in
+    let* type_ = Decode.optional members__ "type" Decode.int in
     Ok { currency; value; type_ }
 end
 
@@ -339,17 +328,16 @@ module Enhanced_link = struct
     content : Content_reference.t option;  (** [content] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Enhanced_link" json in
-    let* type_ = optional fields "type" Enhanced_link_type.of_yojson in
-    let* url = optional fields "url" Decode.string in
-    let* label = optional fields "label" Decode.string in
-    let* target = optional fields "target" Decode.string in
-    let* suffix = optional fields "suffix" Decode.string in
-    let* rel = optional fields "rel" Decode.string in
-    let* reference = optional fields "reference" Decode.string in
-    let* content = optional fields "content" Content_reference.of_yojson in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Enhanced_link" input__ in
+    let* type_ = Decode.optional members__ "type" Enhanced_link_type.of_yojson in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* label = Decode.optional members__ "label" Decode.string in
+    let* target = Decode.optional members__ "target" Decode.string in
+    let* suffix = Decode.optional members__ "suffix" Decode.string in
+    let* rel = Decode.optional members__ "rel" Decode.string in
+    let* reference = Decode.optional members__ "reference" Decode.string in
+    let* content = Decode.optional members__ "content" Content_reference.of_yojson in
     Ok { type_; url; label; target; suffix; rel; reference; content }
 end
 
@@ -360,11 +348,10 @@ module Enum_value = struct
     value : string option;  (** [value] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Enum_value" json in
-    let* element = optional fields "element" Decode.string in
-    let* value = optional fields "value" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Enum_value" input__ in
+    let* element = Decode.optional members__ "element" Decode.string in
+    let* value = Decode.optional members__ "value" Decode.string in
     Ok { element; value }
 end
 
@@ -376,12 +363,11 @@ module Geo_location = struct
     address : string option;  (** [address] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Geo_location" json in
-    let* latitude = optional fields "latitude" Decode.float in
-    let* longitude = optional fields "longitude" Decode.float in
-    let* address = optional fields "address" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Geo_location" input__ in
+    let* latitude = Decode.optional members__ "latitude" Decode.float in
+    let* longitude = Decode.optional members__ "longitude" Decode.float in
+    let* address = Decode.optional members__ "address" Decode.string in
     Ok { latitude; longitude; address }
 end
 
@@ -392,11 +378,10 @@ module Image_focal_point = struct
     y : int;  (** [y] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Image_focal_point" json in
-    let* x = required fields "x" Decode.int in
-    let* y = required fields "y" Decode.int in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Image_focal_point" input__ in
+    let* x = Decode.required members__ "x" Decode.int in
+    let* y = Decode.required members__ "y" Decode.int in
     Ok { x; y }
 end
 
@@ -410,14 +395,13 @@ module Image_variation = struct
     mime_type : string option;  (** [mimeType] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Image_variation" json in
-    let* alias = required fields "alias" Decode.string in
-    let* url = optional fields "url" Decode.string in
-    let* width = optional fields "width" Decode.int in
-    let* height = optional fields "height" Decode.int in
-    let* mime_type = optional fields "mimeType" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Image_variation" input__ in
+    let* alias = Decode.required members__ "alias" Decode.string in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* width = Decode.optional members__ "width" Decode.int in
+    let* height = Decode.optional members__ "height" Decode.int in
+    let* mime_type = Decode.optional members__ "mimeType" Decode.string in
     Ok { alias; url; width; height; mime_type }
 end
 
@@ -433,16 +417,15 @@ module Image = struct
     variations : Image_variation.t list;  (** [variations] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Image" json in
-    let* alt = optional fields "alt" Decode.string in
-    let* url = optional fields "url" Decode.string in
-    let* width = optional fields "width" Decode.int in
-    let* height = optional fields "height" Decode.int in
-    let* mime_type = optional fields "mimeType" Decode.string in
-    let* focal_point = optional fields "focalPoint" Image_focal_point.of_yojson in
-    let* variations = required fields "variations" (Decode.list Image_variation.of_yojson) in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Image" input__ in
+    let* alt = Decode.optional members__ "alt" Decode.string in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* width = Decode.optional members__ "width" Decode.int in
+    let* height = Decode.optional members__ "height" Decode.int in
+    let* mime_type = Decode.optional members__ "mimeType" Decode.string in
+    let* focal_point = Decode.optional members__ "focalPoint" Image_focal_point.of_yojson in
+    let* variations = Decode.required members__ "variations" (Decode.list Image_variation.of_yojson) in
     Ok { alt; url; width; height; mime_type; focal_point; variations }
 end
 
@@ -453,11 +436,10 @@ module Link = struct
     text : string option;  (** [text] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Link" json in
-    let* url = optional fields "url" Decode.string in
-    let* text = optional fields "text" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Link" input__ in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* text = Decode.optional members__ "text" Decode.string in
     Ok { url; text }
 end
 
@@ -468,11 +450,10 @@ module Matrix = struct
     rows : string option list list;  (** [rows] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Matrix" json in
-    let* columns = required fields "columns" (Decode.list Decode.string) in
-    let* rows = required fields "rows" (Decode.list (Decode.list (Decode.nullable Decode.string))) in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Matrix" input__ in
+    let* columns = Decode.required members__ "columns" (Decode.list Decode.string) in
+    let* rows = Decode.required members__ "rows" (Decode.list (Decode.list (Decode.nullable Decode.string))) in
     Ok { columns; rows }
 end
 
@@ -488,16 +469,15 @@ module Metadata = struct
     canonical_url : string option;  (** [canonicalUrl] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Metadata" json in
-    let* title = optional fields "title" Decode.string in
-    let* description = optional fields "description" Decode.string in
-    let* keywords = required fields "keywords" (Decode.list Decode.string) in
-    let* priority = optional fields "priority" Decode.string in
-    let* change = optional fields "change" Decode.string in
-    let* sitemap_use = optional fields "sitemapUse" Decode.bool in
-    let* canonical_url = optional fields "canonicalUrl" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Metadata" input__ in
+    let* title = Decode.optional members__ "title" Decode.string in
+    let* description = Decode.optional members__ "description" Decode.string in
+    let* keywords = Decode.required members__ "keywords" (Decode.list Decode.string) in
+    let* priority = Decode.optional members__ "priority" Decode.string in
+    let* change = Decode.optional members__ "change" Decode.string in
+    let* sitemap_use = Decode.optional members__ "sitemapUse" Decode.bool in
+    let* canonical_url = Decode.optional members__ "canonicalUrl" Decode.string in
     Ok { title; description; keywords; priority; change; sitemap_use; canonical_url }
 end
 
@@ -509,12 +489,11 @@ module Option = struct
     additional_price : float option;  (** [additionalPrice] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Option" json in
-    let* id = optional fields "id" Decode.int in
-    let* value = optional fields "value" Decode.string in
-    let* additional_price = optional fields "additionalPrice" Decode.float in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Option" input__ in
+    let* id = Decode.optional members__ "id" Decode.int in
+    let* value = Decode.optional members__ "value" Decode.string in
+    let* additional_price = Decode.optional members__ "additionalPrice" Decode.float in
     Ok { id; value; additional_price }
 end
 
@@ -525,11 +504,10 @@ module Option_group = struct
     options : Option.t list;  (** [options] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Option_group" json in
-    let* name = optional fields "name" Decode.string in
-    let* options = required fields "options" (Decode.list Option.of_yojson) in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Option_group" input__ in
+    let* name = Decode.optional members__ "name" Decode.string in
+    let* options = Decode.required members__ "options" (Decode.list Option.of_yojson) in
     Ok { name; options }
 end
 
@@ -540,11 +518,10 @@ module Option_list = struct
     options : Option.t list;  (** [options] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Option_list" json in
-    let* name = optional fields "name" Decode.string in
-    let* options = required fields "options" (Decode.list Option.of_yojson) in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Option_list" input__ in
+    let* name = Decode.optional members__ "name" Decode.string in
+    let* options = Decode.required members__ "options" (Decode.list Option.of_yojson) in
     Ok { name; options }
 end
 
@@ -561,17 +538,16 @@ module Price = struct
     discount_ex_vat : float option;  (** The price without VAT after the reader's discount. *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Price" json in
-    let* price = optional fields "price" Decode.float in
-    let* inc_vat = optional fields "incVat" Decode.float in
-    let* ex_vat = optional fields "exVat" Decode.float in
-    let* vat_percent = optional fields "vatPercent" Decode.float in
-    let* has_discount = optional fields "hasDiscount" Decode.bool in
-    let* discount_percent = optional fields "discountPercent" Decode.float in
-    let* discount_inc_vat = optional fields "discountIncVat" Decode.float in
-    let* discount_ex_vat = optional fields "discountExVat" Decode.float in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Price" input__ in
+    let* price = Decode.optional members__ "price" Decode.float in
+    let* inc_vat = Decode.optional members__ "incVat" Decode.float in
+    let* ex_vat = Decode.optional members__ "exVat" Decode.float in
+    let* vat_percent = Decode.optional members__ "vatPercent" Decode.float in
+    let* has_discount = Decode.optional members__ "hasDiscount" Decode.bool in
+    let* discount_percent = Decode.optional members__ "discountPercent" Decode.float in
+    let* discount_inc_vat = Decode.optional members__ "discountIncVat" Decode.float in
+    let* discount_ex_vat = Decode.optional members__ "discountExVat" Decode.float in
     Ok { price; inc_vat; ex_vat; vat_percent; has_discount; discount_percent; discount_inc_vat; discount_ex_vat }
 end
 
@@ -625,15 +601,14 @@ module Problem = struct
     request_id : string option;  (** [requestId] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Problem" json in
-    let* type_ = required fields "type" Decode.string in
-    let* title = required fields "title" Decode.string in
-    let* status = required fields "status" Decode.int in
-    let* detail = optional fields "detail" Decode.string in
-    let* code = required fields "code" Problem_code.of_yojson in
-    let* request_id = optional fields "requestId" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Problem" input__ in
+    let* type_ = Decode.required members__ "type" Decode.string in
+    let* title = Decode.required members__ "title" Decode.string in
+    let* status = Decode.required members__ "status" Decode.int in
+    let* detail = Decode.optional members__ "detail" Decode.string in
+    let* code = Decode.required members__ "code" Problem_code.of_yojson in
+    let* request_id = Decode.optional members__ "requestId" Decode.string in
     Ok { type_; title; status; detail; code; request_id }
 end
 
@@ -646,13 +621,12 @@ module Range = struct
     step : float option;  (** [step] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Range" json in
-    let* name = optional fields "name" Decode.string in
-    let* start = optional fields "start" Decode.float in
-    let* stop = optional fields "stop" Decode.float in
-    let* step = optional fields "step" Decode.float in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Range" input__ in
+    let* name = Decode.optional members__ "name" Decode.string in
+    let* start = Decode.optional members__ "start" Decode.float in
+    let* stop = Decode.optional members__ "stop" Decode.float in
+    let* step = Decode.optional members__ "step" Decode.float in
     Ok { name; start; stop; step }
 end
 
@@ -663,11 +637,10 @@ module Rating = struct
     count : int;  (** [count] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Rating" json in
-    let* average = optional fields "average" Decode.float in
-    let* count = required fields "count" Decode.int in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Rating" input__ in
+    let* average = Decode.optional members__ "average" Decode.float in
+    let* count = Decode.required members__ "count" Decode.int in
     Ok { average; count }
 end
 
@@ -684,17 +657,16 @@ module Rich_text_link = struct
     anchor : string option;  (** The anchor of the link (anchor_name), already added to href after a #. *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Rich_text_link" json in
-    let* url_id = optional fields "urlId" Decode.int in
-    let* url = optional fields "url" Decode.string in
-    let* node_id = optional fields "nodeId" Decode.int in
-    let* object_id = optional fields "objectId" Decode.int in
-    let* node_remote_id = optional fields "nodeRemoteId" Decode.string in
-    let* object_remote_id = optional fields "objectRemoteId" Decode.string in
-    let* href = optional fields "href" Decode.string in
-    let* anchor = optional fields "anchor" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Rich_text_link" input__ in
+    let* url_id = Decode.optional members__ "urlId" Decode.int in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* node_id = Decode.optional members__ "nodeId" Decode.int in
+    let* object_id = Decode.optional members__ "objectId" Decode.int in
+    let* node_remote_id = Decode.optional members__ "nodeRemoteId" Decode.string in
+    let* object_remote_id = Decode.optional members__ "objectRemoteId" Decode.string in
+    let* href = Decode.optional members__ "href" Decode.string in
+    let* anchor = Decode.optional members__ "anchor" Decode.string in
     Ok { url_id; url; node_id; object_id; node_remote_id; object_remote_id; href; anchor }
 end
 
@@ -707,13 +679,12 @@ module Rich_text = struct
     links : Rich_text_link.t list;  (** Every link of the stored XML, in the order of the document, with the address the site links to (resolved with the reader's rights; at most 500 links are resolved, the others have href null). The same as RichText.links in GraphQL. *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Rich_text" json in
-    let* html = optional fields "html" Decode.string in
-    let* text = optional fields "text" Decode.string in
-    let* xml = optional fields "xml" Decode.string in
-    let* links = required fields "links" (Decode.list Rich_text_link.of_yojson) in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Rich_text" input__ in
+    let* html = Decode.optional members__ "html" Decode.string in
+    let* text = Decode.optional members__ "text" Decode.string in
+    let* xml = Decode.optional members__ "xml" Decode.string in
+    let* links = Decode.required members__ "links" (Decode.list Rich_text_link.of_yojson) in
     Ok { html; text; xml; links }
 end
 
@@ -725,12 +696,11 @@ module Version_openapi = struct
     hash : string;  (** [hash] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Version_openapi" json in
-    let* version = required fields "version" Decode.string in
-    let* url = required fields "url" Decode.string in
-    let* hash = required fields "hash" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Version_openapi" input__ in
+    let* version = Decode.required members__ "version" Decode.string in
+    let* url = Decode.required members__ "url" Decode.string in
+    let* hash = Decode.required members__ "hash" Decode.string in
     Ok { version; url; hash }
 end
 
@@ -743,13 +713,12 @@ module Version_graphql = struct
     schema_hash : string option;  (** [schemaHash] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Version_graphql" json in
-    let* enabled = required fields "enabled" Decode.bool in
-    let* url = required fields "url" Decode.string in
-    let* sdl_url = required fields "sdlUrl" Decode.string in
-    let* schema_hash = optional fields "schemaHash" Decode.string in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Version_graphql" input__ in
+    let* enabled = Decode.required members__ "enabled" Decode.bool in
+    let* url = Decode.required members__ "url" Decode.string in
+    let* sdl_url = Decode.required members__ "sdlUrl" Decode.string in
+    let* schema_hash = Decode.optional members__ "schemaHash" Decode.string in
     Ok { enabled; url; sdl_url; schema_hash }
 end
 
@@ -766,17 +735,16 @@ module Version = struct
     classes : int;  (** [classes] *)
   }
 
-  let of_yojson (json : Yojson.Safe.t) : (t, string) result =
-    let open Decode in
-    let* fields = obj "Version" json in
-    let* api = required fields "api" Decode.int in
-    let* api_versions = required fields "apiVersions" (Decode.list Decode.int) in
-    let* openapi = required fields "openapi" Version_openapi.of_yojson in
-    let* schema_hash = required fields "schemaHash" Decode.string in
-    let* graphql = required fields "graphql" Version_graphql.of_yojson in
-    let* kernel = required fields "kernel" Decode.string in
-    let* siteaccess = required fields "siteaccess" Decode.string in
-    let* classes = required fields "classes" Decode.int in
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Version" input__ in
+    let* api = Decode.required members__ "api" Decode.int in
+    let* api_versions = Decode.required members__ "apiVersions" (Decode.list Decode.int) in
+    let* openapi = Decode.required members__ "openapi" Version_openapi.of_yojson in
+    let* schema_hash = Decode.required members__ "schemaHash" Decode.string in
+    let* graphql = Decode.required members__ "graphql" Version_graphql.of_yojson in
+    let* kernel = Decode.required members__ "kernel" Decode.string in
+    let* siteaccess = Decode.required members__ "siteaccess" Decode.string in
+    let* classes = Decode.required members__ "classes" Decode.int in
     Ok { api; api_versions; openapi; schema_hash; graphql; kernel; siteaccess; classes }
 end
 
