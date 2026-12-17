@@ -159,13 +159,59 @@ let test_decode_error _ () =
   | E.Error.Decode _ -> ()
   | _ -> Alcotest.fail "expected a decode error");
   let transport, _ = stub "<html>" in
-  let* result = E.Api.resolve_path (E.create ~transport base) "/" in
+  let* result = E.resolve (E.create ~transport base) "/" in
   (match (error result).E.Error.reason with E.Error.Decode _ -> () | _ -> Alcotest.fail "not JSON");
   let transport, _ = stub ~status:500 "<html>" in
-  let* result = E.Api.resolve_path (E.create ~transport base) "/" in
+  let* result = E.resolve (E.create ~transport base) "/" in
   (match (error result).E.Error.reason with
   | E.Error.Status -> ()
   | _ -> Alcotest.fail "expected a status error");
+  Lwt.return_unit
+
+let test_resolve _ () =
+  let transport, seen = stub (read "content.json") in
+  let* result = E.resolve (E.create ~transport base) "/About us" in
+  ignore (ok result);
+  Alcotest.(check string)
+    "both" (base ^ "/resolve?urlAlias=%2FAbout%20us&path=%2FAbout%20us") (request seen).E.Transport.url;
+  Alcotest.(check string) "get" "GET" (request seen).E.Transport.meth;
+  Alcotest.(check (option string)) "no body" None (request seen).E.Transport.body;
+  Lwt.return_unit
+
+let test_post_body _ () =
+  let transport, seen = stub {|{"status":"DONE","contentId":57,"nodeId":59,"version":null}|} in
+  let client = E.create ~transport base in
+  let* result =
+    E.Api.editorial_location_move client 59 { M.Editorial_location_move_request.new_parent_node_id = 2 }
+  in
+  let moved = ok result in
+  Alcotest.(check (option int)) "node" (Some 59) moved.M.Editorial_content_result.node_id;
+  Alcotest.(check (option int)) "version" None moved.M.Editorial_content_result.version;
+  let r = request seen in
+  Alcotest.(check string) "method" "POST" r.E.Transport.meth;
+  Alcotest.(check string) "url" (base ^ "/editorial/locations/59/move") r.E.Transport.url;
+  Alcotest.(check (option string)) "body" (Some {|{"newParentNodeId":2}|}) r.E.Transport.body;
+  Alcotest.(check (option string)) "content type" (Some "application/json") (header r "Content-Type");
+  Lwt.return_unit
+
+let test_forbidden_write _ () =
+  let transport, _ = stub ~status:403 (problem "forbidden" 403) in
+  let client = E.create ~transport base in
+  let* result =
+    E.Api.editorial_location_move client 59 { M.Editorial_location_move_request.new_parent_node_id = 2 }
+  in
+  let e = error result in
+  Alcotest.(check bool) "code" true (E.Error.code e = Some M.Problem_code.Forbidden);
+  Alcotest.(check (option int)) "status" (Some 403) e.E.Error.status;
+  Lwt.return_unit
+
+let test_list_parameter _ () =
+  let transport, seen = stub {|{"items":[]}|} in
+  let* result = E.Api.access_check (E.create ~transport base) [ "content/read"; "content/edit" ] in
+  ignore (ok result);
+  Alcotest.(check string)
+    "comma separated" (base ^ "/access/check?functions=content%2Fread%2Ccontent%2Fedit")
+    (request seen).E.Transport.url;
   Lwt.return_unit
 
 let test_transport_error _ () =
@@ -249,6 +295,9 @@ let () =
              Alcotest_lwt.test_case "encoding" `Quick test_encoding;
              Alcotest_lwt.test_case "version" `Quick test_version;
              Alcotest_lwt.test_case "openapi" `Quick test_openapi;
+             Alcotest_lwt.test_case "resolve" `Quick test_resolve;
+             Alcotest_lwt.test_case "post body" `Quick test_post_body;
+             Alcotest_lwt.test_case "list parameter" `Quick test_list_parameter;
            ] );
          ( "errors",
            [
@@ -256,6 +305,7 @@ let () =
              Alcotest_lwt.test_case "rate limited" `Quick test_rate_limited;
              Alcotest_lwt.test_case "unknown code" `Quick test_unknown_code;
              Alcotest_lwt.test_case "not modified" `Quick test_not_modified;
+             Alcotest_lwt.test_case "forbidden write" `Quick test_forbidden_write;
              Alcotest_lwt.test_case "decode" `Quick test_decode_error;
              Alcotest_lwt.test_case "transport" `Quick test_transport_error;
            ] );

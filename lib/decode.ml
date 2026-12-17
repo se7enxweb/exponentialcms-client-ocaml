@@ -57,6 +57,19 @@ let list (decode : 'a t) : 'a list t = function
       loop 0 [] items
   | json -> expected "an array" json
 
+(** An object whose members all have one type (additionalProperties), as its members. *)
+let map (decode : 'a t) : (string * 'a) list t = function
+  | `Assoc fields ->
+      let rec loop acc = function
+        | [] -> Ok (List.rev acc)
+        | (name, item) :: rest -> (
+            match decode item with
+            | Ok value -> loop ((name, value) :: acc) rest
+            | Error message -> Error (Printf.sprintf "%s: %s" name message))
+      in
+      loop [] fields
+  | json -> expected "an object" json
+
 let obj name (json : Yojson.Safe.t) =
   match json with
   | `Assoc fields -> Ok fields

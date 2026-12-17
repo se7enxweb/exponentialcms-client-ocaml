@@ -2,8 +2,10 @@
 
 The OCaml client of the [Exponential](https://github.com/se7enxweb/exponential) content REST API
 (`/api/content/v1`), generated from the kernel's headless contract: the OpenAPI 3.1 document every installation serves
-at `/api/openapi.json` and the kernel keeps as `share/api/exponential-core.openapi.json` (copied to `schema/`, with
-its source commit and schema hash in `schema/SOURCE.json`).
+at `/api/openapi.json` and the kernel keeps as `share/api/exponential-core.openapi.json`, the read API with the
+editorial, media and access feature sets (copied to `schema/`, with its source commit and schema hash in
+`schema/SOURCE.json`). `CONTRACT=extended scripts/sync-contract.sh` and `CONTRACT=extended scripts/generate.sh` take
+the kernel's extended document of every feature set instead.
 
 On [Lwt](https://github.com/ocsigen/lwt) and [cohttp-lwt-unix](https://github.com/mirage/ocaml-cohttp) (HTTPS through
 ocaml-tls with the system's CA certificates); a module with a record and its decoder for every schema;
@@ -24,7 +26,7 @@ opam install exponentialcms-client
 Until the package is in opam-repository, pin a release:
 
 ```sh
-opam pin add exponentialcms-client https://github.com/se7enxweb/exponentialcms-client-ocaml/releases/download/v0.0.1/exponentialcms-client-0.0.1.tar.gz
+opam pin add exponentialcms-client https://github.com/se7enxweb/exponentialcms-client-ocaml/releases/download/v0.0.2/exponentialcms-client-0.0.2.tar.gz
 ```
 
 In a dune project: `(libraries exponentialcms-client)`. OCaml 4.14 or later; CI tests OCaml 4.14, 5.2 and 5.3.
@@ -64,7 +66,14 @@ let () = Lwt_main.run (main ())
 
 - Every operation of the contract is a function of `Exponentialcms_client.Api`: the optional parameters as optional
   arguments (`?limit`, `?cursor`, `?sort`, `?order`, `?lang`, `?image_aliases`, `?if_none_match` ...), the client, then
-  the required parameters. Enum parameters are polymorphic variants (`` ~sort:`Published ``, `` ~order:`Desc ``).
+  the required parameters. Enum parameters are polymorphic variants (`` ~sort:`Published ``, `` ~order:`Desc ``); a
+  list parameter is a list, sent comma separated (`E.Api.access_check client [ "content/read"; "content/edit" ]`).
+- GET, POST, PUT, PATCH and DELETE: a JSON request body is the record of its schema, after the required parameters
+  (`?body` when it is optional), sent as `application/json`:
+  `E.Api.editorial_location_move client 59 { M.Editorial_location_move_request.new_parent_node_id = 2 }`. A property
+  that is not required and `None` is left out.
+- `Exponentialcms_client.resolve client "/About-us"` sends the address as `urlAlias` and as the deprecated `path`:
+  current kernels take `urlAlias`, older ones require `path`.
 - The `_with_meta` variant of each function gives `(value, meta)`; `Meta.t` has `etag`, `schema`
   (`X-Exponential-Schema`), `cache_tags`, `request_id`, `rate_limit_remaining` and every header.
 - The client keeps the base URL, the language and image aliases every request reads unless it sets its own, the
@@ -100,6 +109,7 @@ A transport is a function from a request to a response, so a test answers withou
 ```ocaml
 let transport (_ : E.Transport.request) =
   Lwt.return (Ok { E.Transport.status = 200; headers = []; body = {|{"api":1}|} })
+(* the request has meth, url, headers, body (the JSON text, or None) and timeout *)
 
 let client = E.create ~transport "https://www.example.com/api/content/v1"
 ```
@@ -232,7 +242,7 @@ The same contract, generated for other platforms. The contract itself is describ
 
 ## Versions
 
-The first version is 0.0.1 (`VERSION`). A version is a tag `v<version>` on `main`; a published version is never changed
+The first version was 0.0.1; the current one is in `VERSION`. A version is a tag `v<version>` on `main`; a published version is never changed
 or replaced. The supported OCaml (4.14) only moves up in a new version.
 
 ## Licensing
