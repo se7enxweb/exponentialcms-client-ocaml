@@ -306,7 +306,7 @@ module Currency_price = struct
 end
 
 (** internal or external. A value a newer installation sends and this client does not know is [Other value]. *)
-module {module} = struct
+module Enhanced_link_type = struct
   type t =
     | Internal  (** [internal] *)
     | External  (** [external] *)
@@ -576,7 +576,7 @@ module Price = struct
 end
 
 (** The values of Problem_code. A value a newer installation sends and this client does not know is [Other value]. *)
-module {module} = struct
+module Problem_code = struct
   type t =
     | Bad_request  (** [bad_request] *)
     | Unauthorized  (** [unauthorized] *)

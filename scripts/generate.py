@@ -332,7 +332,7 @@ def models(contract):
             if len(set(ctors)) != len(ctors) or "Other" in ctors:
                 fail(f"{module}: the enum values give the same constructor twice")
             out.append(f"(** {doc(description) or 'The values of ' + module + '.'} A value a newer installation sends and"
-                       " this client does not know is [Other value]. *)\nmodule {module} = struct\n  type t =\n")
+                       f" this client does not know is [Other value]. *)\nmodule {module} = struct\n  type t =\n")
             for value, ctor in zip(values, ctors):
                 out.append(f"    | {ctor}  (** [{code(value)}] *)\n")
             out.append("    | Other of string  (** A value this client does not know. *)\n\n")

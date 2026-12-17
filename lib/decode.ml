@@ -6,7 +6,7 @@ type 'a t = Yojson.Safe.t -> ('a, string) result
 
 let ( let* ) = Result.bind
 
-let kind (json : Yojson.Safe.t) =
+let[@warning "-11"] kind (json : Yojson.Safe.t) =
   match json with
   | `Null -> "null"
   | `Bool _ -> "a boolean"
