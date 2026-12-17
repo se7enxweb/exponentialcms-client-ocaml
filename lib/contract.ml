@@ -10,7 +10,7 @@ let schema_hash = "da5fb4df49c5"
 let api_version = "1.0.0+da5fb4df49c5"
 
 (** The commit of se7enxweb/exponential the contract was taken from. *)
-let source_commit = "a157ce98d8296406ee0a00af5b63c89de5ffb3f1"
+let source_commit = "196ab51b325467adefcfe7304764677b9b352501"
 
 (** The version of this client. *)
 let version = "0.0.1"
