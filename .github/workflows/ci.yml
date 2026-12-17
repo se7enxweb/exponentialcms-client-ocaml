@@ -33,7 +33,7 @@ jobs:
       - run: opam install -y dune ocamlformat.${{ env.OCAMLFORMAT }}
       - name: The generated client is current, every file is formatted and the opam file is current
         run: |
-          opam exec -- dune build @fmt --auto-promote >/dev/null 2>&1 || true
+          opam exec -- dune build @fmt --auto-promote 2>&1 | grep -v "^[-+ @]" | head -60 || true
           opam exec -- dune build exponentialcms-client.opam
           if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; git diff > format.patch; git diff | head -100; echo "::error::run scripts/generate.sh and dune fmt, and commit the result (the patch is the artifact format-patch)"; exit 1; fi
       - name: The difference, as a patch

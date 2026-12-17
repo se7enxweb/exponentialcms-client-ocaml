@@ -1,4 +1,12 @@
 (library
  (name exponentialcms_client)
  (public_name exponentialcms-client)
- (libraries lwt lwt.unix cohttp cohttp-lwt cohttp-lwt-unix uri yojson mirage-crypto-rng.unix))
+ (libraries
+  lwt
+  lwt.unix
+  cohttp
+  cohttp-lwt
+  cohttp-lwt-unix
+  uri
+  yojson
+  mirage-crypto-rng.unix))

@@ -10,7 +10,8 @@ license: "MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later"
 tags: ["exponential" "cms" "headless" "rest" "openapi" "client"]
 homepage: "https://github.com/se7enxweb/exponentialcms-client-ocaml"
 doc: "https://ocaml.org/p/exponentialcms-client/latest/doc/index.html"
-bug-reports: "https://github.com/se7enxweb/exponentialcms-client-ocaml/issues"
+bug-reports:
+  "https://github.com/se7enxweb/exponentialcms-client-ocaml/issues"
 depends: [
   "dune" {>= "3.0"}
   "ocaml" {>= "4.14"}
