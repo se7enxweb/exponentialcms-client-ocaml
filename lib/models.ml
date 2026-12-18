@@ -59,7 +59,7 @@ module Access_node = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("nodeId", (fun v -> `Int v) value__.node_id);
            Some ("read", (fun v -> `Bool v) value__.read);
@@ -70,10 +70,15 @@ module Access_node = struct
            Some ("addLocation", (fun v -> `Bool v) value__.add_location);
            Some ("removeLocation", (fun v -> `Bool v) value__.remove_location);
            Some ("create", (fun v -> `Bool v) value__.create);
-           Some ("createClasses", (fun v -> `List (List.map (fun v -> `String v) v)) value__.create_classes);
-           Some ("editLanguages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.edit_languages);
            Some
-             ("createLanguages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.create_languages);
+             ( "createClasses",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.create_classes );
+           Some
+             ( "editLanguages",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.edit_languages );
+           Some
+             ( "createLanguages",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.create_languages );
            Some ("diff", (fun v -> `Bool v) value__.diff);
          ])
 end
@@ -90,10 +95,10 @@ module Access_capabilities = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("signedIn", (fun v -> `Bool v) value__.signed_in);
-           Some ("nodes", (fun v -> `List (List.map Access_node.to_yojson v)) value__.nodes);
+           Some ("nodes", (fun v -> `List (Stdlib.List.map Access_node.to_yojson v)) value__.nodes);
          ])
 end
 
@@ -130,7 +135,7 @@ module Access_result = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("module", (fun v -> `String v) value__.module_);
            Some ("function", (fun v -> `String v) value__.function_);
@@ -149,8 +154,8 @@ module Access_checks = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
-         [ Some ("items", (fun v -> `List (List.map Access_result.to_yojson v)) value__.items) ])
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("items", (fun v -> `List (Stdlib.List.map Access_result.to_yojson v)) value__.items) ])
 end
 
 (** An author of an authors field. *)
@@ -164,7 +169,7 @@ module Author = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [ Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name) ])
 end
 
@@ -192,7 +197,7 @@ module Binary_file = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("fileName", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.file_name);
            Some ("mimeType", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.mime_type);
@@ -253,7 +258,7 @@ module Location = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("remoteId", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.remote_id);
@@ -334,7 +339,7 @@ module Content = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("remoteId", (fun v -> `String v) value__.remote_id);
@@ -342,7 +347,7 @@ module Content = struct
            Some ("className", (fun v -> `String v) value__.class_name);
            Some ("name", (fun v -> `String v) value__.name);
            Some ("language", (fun v -> `String v) value__.language);
-           Some ("languages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.languages);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
            Some ("mainLanguage", (fun v -> `String v) value__.main_language);
            Some ("published", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.published);
            Some ("modified", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.modified);
@@ -422,7 +427,7 @@ module Content_base = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("remoteId", (fun v -> `String v) value__.remote_id);
@@ -430,7 +435,7 @@ module Content_base = struct
            Some ("className", (fun v -> `String v) value__.class_name);
            Some ("name", (fun v -> `String v) value__.name);
            Some ("language", (fun v -> `String v) value__.language);
-           Some ("languages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.languages);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
            Some ("mainLanguage", (fun v -> `String v) value__.main_language);
            Some ("published", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.published);
            Some ("modified", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.modified);
@@ -458,7 +463,7 @@ module Selection_option = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
@@ -492,17 +497,17 @@ module Content_class_field = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("identifier", (fun v -> `String v) value__.identifier);
            Some ("name", (fun v -> `String v) value__.name);
-           Option.map (fun v -> ("description", (fun v -> `String v) v)) value__.description;
+           Stdlib.Option.map (fun v -> ("description", (fun v -> `String v) v)) value__.description;
            Some ("datatype", (fun v -> `String v) value__.datatype);
            Some ("required", (fun v -> `Bool v) value__.required);
            Some ("translatable", (fun v -> `Bool v) value__.translatable);
            Some ("searchable", (fun v -> `Bool v) value__.searchable);
-           Option.map
-             (fun v -> ("options", (fun v -> `List (List.map Selection_option.to_yojson v)) v))
+           Stdlib.Option.map
+             (fun v -> ("options", (fun v -> `List (Stdlib.List.map Selection_option.to_yojson v)) v))
              value__.options;
          ])
 end
@@ -534,15 +539,15 @@ module Content_class = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("identifier", (fun v -> `String v) value__.identifier);
            Some ("name", (fun v -> `String v) value__.name);
-           Option.map (fun v -> ("description", (fun v -> `String v) v)) value__.description;
+           Stdlib.Option.map (fun v -> ("description", (fun v -> `String v) v)) value__.description;
            Some ("schema", (fun v -> `String v) value__.schema);
            Some ("graphqlType", (fun v -> `String v) value__.graphql_type);
            Some ("container", (fun v -> `Bool v) value__.container);
-           Some ("fields", (fun v -> `List (List.map Content_class_field.to_yojson v)) value__.fields);
+           Some ("fields", (fun v -> `List (Stdlib.List.map Content_class_field.to_yojson v)) value__.fields);
            Some ("itemsHref", (fun v -> `String v) value__.items_href);
          ])
 end
@@ -559,9 +564,9 @@ module Content_class_list = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Some ("items", (fun v -> `List (List.map Content_class.to_yojson v)) value__.items);
+           Some ("items", (fun v -> `List (Stdlib.List.map Content_class.to_yojson v)) value__.items);
            Some ("schemaHash", (fun v -> `String v) value__.schema_hash);
          ])
 end
@@ -583,7 +588,7 @@ module Page_links = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("self", (fun v -> `String v) value__.self);
            Some ("next", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.next);
@@ -614,9 +619,9 @@ module Content_page = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Some ("items", (fun v -> `List (List.map Content.to_yojson v)) value__.items);
+           Some ("items", (fun v -> `List (Stdlib.List.map Content.to_yojson v)) value__.items);
            Some ("total", (fun v -> `Int v) value__.total);
            Some ("limit", (fun v -> `Int v) value__.limit);
            Some ("offset", (fun v -> `Int v) value__.offset);
@@ -651,7 +656,7 @@ module Content_reference = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("remoteId", (fun v -> `String v) value__.remote_id);
@@ -677,7 +682,7 @@ module Country = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("code", (fun v -> `String v) value__.code);
            Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
@@ -701,7 +706,7 @@ module Currency_price = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("currency", (fun v -> `String v) value__.currency);
            Some ("value", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.value);
@@ -730,13 +735,13 @@ module Editorial_capabilities = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("mutationsEnabled", (fun v -> `Bool v) value__.mutations_enabled);
            Some ("draftEditing", (fun v -> `Bool v) value__.draft_editing);
            Some ("editLocks", (fun v -> `Bool v) value__.edit_locks);
            Some ("maxUploadSize", (fun v -> `Int v) value__.max_upload_size);
-           Some ("languages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.languages);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
          ])
 end
 
@@ -797,7 +802,7 @@ module Editorial_content_result = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("status", Editorial_content_result_status.to_yojson value__.status);
            Some ("contentId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.content_id);
@@ -827,7 +832,7 @@ module Editorial_diff_field = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("identifier", (fun v -> `String v) value__.identifier);
            Some ("datatype", (fun v -> `String v) value__.datatype);
@@ -860,14 +865,14 @@ module Editorial_diff = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("from", (fun v -> `Int v) value__.from);
            Some ("to", (fun v -> `Int v) value__.to_);
            Some ("language", (fun v -> `String v) value__.language);
            Some ("changed", (fun v -> `Int v) value__.changed);
-           Some ("fields", (fun v -> `List (List.map Editorial_diff_field.to_yojson v)) value__.fields);
+           Some ("fields", (fun v -> `List (Stdlib.List.map Editorial_diff_field.to_yojson v)) value__.fields);
          ])
 end
 
@@ -892,7 +897,7 @@ module Editorial_editing_item = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("version", (fun v -> `Int v) value__.version);
            Some ("language", (fun v -> `String v) value__.language);
@@ -919,11 +924,11 @@ module Editorial_editing = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("minutes", (fun v -> `Int v) value__.minutes);
-           Some ("items", (fun v -> `List (List.map Editorial_editing_item.to_yojson v)) value__.items);
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_editing_item.to_yojson v)) value__.items);
          ])
 end
 
@@ -959,11 +964,11 @@ module Editorial_field = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("identifier", (fun v -> `String v) value__.identifier);
-           Option.map (fun v -> ("value", (fun v -> `String v) v)) value__.value;
-           Option.map (fun v -> ("format", Editorial_field_format.to_yojson v)) value__.format;
+           Stdlib.Option.map (fun v -> ("value", (fun v -> `String v) v)) value__.value;
+           Stdlib.Option.map (fun v -> ("format", Editorial_field_format.to_yojson v)) value__.format;
          ])
 end
 
@@ -979,7 +984,7 @@ module Editorial_form_categories_names_item = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("identifier", (fun v -> `String v) value__.identifier);
            Some ("name", (fun v -> `String v) value__.name);
@@ -1003,12 +1008,13 @@ module Editorial_form_categories = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("default", (fun v -> `String v) value__.default);
            Some
              ( "names",
-               (fun v -> `List (List.map Editorial_form_categories_names_item.to_yojson v)) value__.names );
+               (fun v -> `List (Stdlib.List.map Editorial_form_categories_names_item.to_yojson v))
+                 value__.names );
          ])
 end
 
@@ -1029,11 +1035,11 @@ module Editorial_form_field_account = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Option.map (fun v -> ("login", (fun v -> `String v) v)) value__.login;
-           Option.map (fun v -> ("email", (fun v -> `String v) v)) value__.email;
-           Option.map (fun v -> ("hasStoredLogin", (fun v -> `Bool v) v)) value__.has_stored_login;
+           Stdlib.Option.map (fun v -> ("login", (fun v -> `String v) v)) value__.login;
+           Stdlib.Option.map (fun v -> ("email", (fun v -> `String v) v)) value__.email;
+           Stdlib.Option.map (fun v -> ("hasStoredLogin", (fun v -> `Bool v) v)) value__.has_stored_login;
          ])
 end
 
@@ -1090,21 +1096,21 @@ module Editorial_form_field_settings = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Option.map (fun v -> ("dataInt1", (fun v -> `Int v) v)) value__.data_int1;
-           Option.map (fun v -> ("dataInt2", (fun v -> `Int v) v)) value__.data_int2;
-           Option.map (fun v -> ("dataInt3", (fun v -> `Int v) v)) value__.data_int3;
-           Option.map (fun v -> ("dataInt4", (fun v -> `Int v) v)) value__.data_int4;
-           Option.map (fun v -> ("dataFloat1", (fun v -> `Float v) v)) value__.data_float1;
-           Option.map (fun v -> ("dataFloat2", (fun v -> `Float v) v)) value__.data_float2;
-           Option.map (fun v -> ("dataFloat3", (fun v -> `Float v) v)) value__.data_float3;
-           Option.map (fun v -> ("dataFloat4", (fun v -> `Float v) v)) value__.data_float4;
-           Option.map (fun v -> ("dataText1", (fun v -> `String v) v)) value__.data_text1;
-           Option.map (fun v -> ("dataText2", (fun v -> `String v) v)) value__.data_text2;
-           Option.map (fun v -> ("dataText3", (fun v -> `String v) v)) value__.data_text3;
-           Option.map (fun v -> ("dataText4", (fun v -> `String v) v)) value__.data_text4;
-           Option.map (fun v -> ("dataText5", (fun v -> `String v) v)) value__.data_text5;
+           Stdlib.Option.map (fun v -> ("dataInt1", (fun v -> `Int v) v)) value__.data_int1;
+           Stdlib.Option.map (fun v -> ("dataInt2", (fun v -> `Int v) v)) value__.data_int2;
+           Stdlib.Option.map (fun v -> ("dataInt3", (fun v -> `Int v) v)) value__.data_int3;
+           Stdlib.Option.map (fun v -> ("dataInt4", (fun v -> `Int v) v)) value__.data_int4;
+           Stdlib.Option.map (fun v -> ("dataFloat1", (fun v -> `Float v) v)) value__.data_float1;
+           Stdlib.Option.map (fun v -> ("dataFloat2", (fun v -> `Float v) v)) value__.data_float2;
+           Stdlib.Option.map (fun v -> ("dataFloat3", (fun v -> `Float v) v)) value__.data_float3;
+           Stdlib.Option.map (fun v -> ("dataFloat4", (fun v -> `Float v) v)) value__.data_float4;
+           Stdlib.Option.map (fun v -> ("dataText1", (fun v -> `String v) v)) value__.data_text1;
+           Stdlib.Option.map (fun v -> ("dataText2", (fun v -> `String v) v)) value__.data_text2;
+           Stdlib.Option.map (fun v -> ("dataText3", (fun v -> `String v) v)) value__.data_text3;
+           Stdlib.Option.map (fun v -> ("dataText4", (fun v -> `String v) v)) value__.data_text4;
+           Stdlib.Option.map (fun v -> ("dataText5", (fun v -> `String v) v)) value__.data_text5;
          ])
 end
 
@@ -1182,7 +1188,7 @@ module Editorial_form_field = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("classAttributeId", (fun v -> `Int v) value__.class_attribute_id);
@@ -1224,7 +1230,7 @@ module Editorial_form_page_blocks_item = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("template", (fun v -> `String v) value__.template);
            Some ("html", (fun v -> `String v) value__.html);
@@ -1260,16 +1266,19 @@ module Editorial_form_page = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("locked", (fun v -> `Bool v) value__.locked);
            Some
-             ("blocks", (fun v -> `List (List.map Editorial_form_page_blocks_item.to_yojson v)) value__.blocks);
+             ( "blocks",
+               (fun v -> `List (Stdlib.List.map Editorial_form_page_blocks_item.to_yojson v)) value__.blocks
+             );
            Some
-             ("stylesheetFiles", (fun v -> `List (List.map (fun v -> `String v) v)) value__.stylesheet_files);
-           Some ("scriptFiles", (fun v -> `List (List.map (fun v -> `String v) v)) value__.script_files);
-           Some ("stylesheets", (fun v -> `List (List.map (fun v -> `String v) v)) value__.stylesheets);
-           Some ("scripts", (fun v -> `List (List.map (fun v -> `String v) v)) value__.scripts);
+             ( "stylesheetFiles",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.stylesheet_files );
+           Some ("scriptFiles", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.script_files);
+           Some ("stylesheets", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.stylesheets);
+           Some ("scripts", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.scripts);
          ])
 end
 
@@ -1336,7 +1345,7 @@ module Editorial_form = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("version", (fun v -> `Int v) value__.version);
@@ -1350,10 +1359,10 @@ module Editorial_form = struct
            Some ("categories", Editorial_form_categories.to_yojson value__.categories);
            Some
              ( "additionalTemplates",
-               (fun v -> `List (List.map (fun v -> `String v) v)) value__.additional_templates );
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.additional_templates );
            Some ("formToken", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.form_token);
            Some ("redirectAfter", (fun v -> `String v) value__.redirect_after);
-           Some ("fields", (fun v -> `List (List.map Editorial_form_field.to_yojson v)) value__.fields);
+           Some ("fields", (fun v -> `List (Stdlib.List.map Editorial_form_field.to_yojson v)) value__.fields);
            Some ("page", Editorial_form_page.to_yojson value__.page);
          ])
 end
@@ -1450,7 +1459,7 @@ module Editorial_inbox_item = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("type", (fun v -> `String v) value__.type_);
@@ -1496,9 +1505,9 @@ module Editorial_inbox = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Some ("items", (fun v -> `List (List.map Editorial_inbox_item.to_yojson v)) value__.items);
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_inbox_item.to_yojson v)) value__.items);
            Some ("total", (fun v -> `Int v) value__.total);
            Some ("offset", (fun v -> `Int v) value__.offset);
            Some ("limit", (fun v -> `Int v) value__.limit);
@@ -1535,7 +1544,7 @@ module Editorial_lock = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("language", (fun v -> `String v) value__.language);
@@ -1631,7 +1640,7 @@ module Editorial_my_draft = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("version", (fun v -> `Int v) value__.version);
@@ -1641,7 +1650,7 @@ module Editorial_my_draft = struct
            Some ("created", (fun v -> `String v) value__.created);
            Some ("modified", (fun v -> `String v) value__.modified);
            Some ("initialLanguage", (fun v -> `String v) value__.initial_language);
-           Some ("languages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.languages);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
            Some ("language", (fun v -> `String v) value__.language);
            Some ("name", (fun v -> `String v) value__.name);
            Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
@@ -1667,9 +1676,9 @@ module Editorial_my_draft_page = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Some ("items", (fun v -> `List (List.map Editorial_my_draft.to_yojson v)) value__.items);
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_my_draft.to_yojson v)) value__.items);
            Some ("total", (fun v -> `Int v) value__.total);
            Some ("offset", (fun v -> `Int v) value__.offset);
            Some ("limit", (fun v -> `Int v) value__.limit);
@@ -1697,7 +1706,7 @@ module Editorial_preview_token = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("token", (fun v -> `String v) value__.token);
            Some ("expires", (fun v -> `String v) value__.expires);
@@ -1728,7 +1737,7 @@ module Editorial_schedule_publish = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("available", (fun v -> `Bool v) value__.available);
            Some ("field", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.field);
@@ -1759,7 +1768,7 @@ module Editorial_schedule_take_down = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("available", (fun v -> `Bool v) value__.available);
            Some ("field", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.field);
@@ -1788,7 +1797,7 @@ module Editorial_schedule = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("publish", Editorial_schedule_publish.to_yojson value__.publish);
@@ -1848,7 +1857,7 @@ module Editorial_schedule_result = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("version", (fun v -> `Int v) value__.version);
@@ -1923,7 +1932,7 @@ module Editorial_version = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("objectId", (fun v -> `Int v) value__.object_id);
            Some ("version", (fun v -> `Int v) value__.version);
@@ -1933,7 +1942,7 @@ module Editorial_version = struct
            Some ("created", (fun v -> `String v) value__.created);
            Some ("modified", (fun v -> `String v) value__.modified);
            Some ("initialLanguage", (fun v -> `String v) value__.initial_language);
-           Some ("languages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.languages);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
          ])
 end
 
@@ -1956,9 +1965,9 @@ module Editorial_version_page = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Some ("items", (fun v -> `List (List.map Editorial_version.to_yojson v)) value__.items);
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_version.to_yojson v)) value__.items);
            Some ("total", (fun v -> `Int v) value__.total);
            Some ("offset", (fun v -> `Int v) value__.offset);
            Some ("limit", (fun v -> `Int v) value__.limit);
@@ -2008,7 +2017,7 @@ module Enhanced_link = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("type", (function None -> `Null | Some v -> Enhanced_link_type.to_yojson v) value__.type_);
            Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
@@ -2034,7 +2043,7 @@ module Enum_value = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("element", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.element);
            Some ("value", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.value);
@@ -2058,7 +2067,7 @@ module Geo_location = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("latitude", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.latitude);
            Some ("longitude", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.longitude);
@@ -2078,7 +2087,7 @@ module Image_focal_point = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [ Some ("x", (fun v -> `Int v) value__.x); Some ("y", (fun v -> `Int v) value__.y) ])
 end
 
@@ -2103,7 +2112,7 @@ module Image_variation = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("alias", (fun v -> `String v) value__.alias);
            Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
@@ -2139,7 +2148,7 @@ module Image = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("alt", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.alt);
            Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
@@ -2149,7 +2158,8 @@ module Image = struct
            Some
              ( "focalPoint",
                (function None -> `Null | Some v -> Image_focal_point.to_yojson v) value__.focal_point );
-           Some ("variations", (fun v -> `List (List.map Image_variation.to_yojson v)) value__.variations);
+           Some
+             ("variations", (fun v -> `List (Stdlib.List.map Image_variation.to_yojson v)) value__.variations);
          ])
 end
 
@@ -2165,7 +2175,7 @@ module Link = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
            Some ("text", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.text);
@@ -2186,16 +2196,17 @@ module Matrix = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Some ("columns", (fun v -> `List (List.map (fun v -> `String v) v)) value__.columns);
+           Some ("columns", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.columns);
            Some
              ( "rows",
                (fun v ->
                  `List
-                   (List.map
+                   (Stdlib.List.map
                       (fun v ->
-                        `List (List.map (function None -> `Null | Some v -> (fun v -> `String v) v) v))
+                        `List
+                          (Stdlib.List.map (function None -> `Null | Some v -> (fun v -> `String v) v) v))
                       v))
                  value__.rows );
          ])
@@ -2220,12 +2231,12 @@ module Media_alias = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("name", (fun v -> `String v) value__.name);
            Some ("maxWidth", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.max_width);
            Some ("maxHeight", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.max_height);
-           Some ("filters", (fun v -> `List (List.map (fun v -> `String v) v)) value__.filters);
+           Some ("filters", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.filters);
          ])
 end
 
@@ -2276,12 +2287,14 @@ module Media_aliases = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("generation", Media_aliases_generation.to_yojson value__.generation);
            Some ("negotiate", (fun v -> `Bool v) value__.negotiate);
-           Some ("formats", (fun v -> `List (List.map Media_aliases_formats_item.to_yojson v)) value__.formats);
-           Some ("aliases", (fun v -> `List (List.map Media_alias.to_yojson v)) value__.aliases);
+           Some
+             ( "formats",
+               (fun v -> `List (Stdlib.List.map Media_aliases_formats_item.to_yojson v)) value__.formats );
+           Some ("aliases", (fun v -> `List (Stdlib.List.map Media_alias.to_yojson v)) value__.aliases);
          ])
 end
 
@@ -2304,7 +2317,7 @@ module Media_crop = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("x", (fun v -> `Float v) value__.x);
            Some ("y", (fun v -> `Float v) value__.y);
@@ -2325,7 +2338,7 @@ module Media_exif_entry = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("tag", (fun v -> `String v) value__.tag); Some ("value", (fun v -> `String v) value__.value);
          ])
@@ -2343,7 +2356,7 @@ module Media_focal_point = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [ Some ("x", (fun v -> `Float v) value__.x); Some ("y", (fun v -> `Float v) value__.y) ])
 end
 
@@ -2368,7 +2381,7 @@ module Media_focal_point_result = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("contentId", (fun v -> `Int v) value__.content_id);
            Some ("attribute", (fun v -> `String v) value__.attribute);
@@ -2401,7 +2414,7 @@ module Media_variation = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("alias", (fun v -> `String v) value__.alias);
            Some ("url", (fun v -> `String v) value__.url);
@@ -2440,20 +2453,21 @@ module Media_image = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("contentId", (fun v -> `Int v) value__.content_id);
            Some ("attribute", (fun v -> `String v) value__.attribute);
            Some ("alternativeText", (fun v -> `String v) value__.alternative_text);
            Some
              ("original", (function None -> `Null | Some v -> Media_variation.to_yojson v) value__.original);
-           Some ("variations", (fun v -> `List (List.map Media_variation.to_yojson v)) value__.variations);
+           Some
+             ("variations", (fun v -> `List (Stdlib.List.map Media_variation.to_yojson v)) value__.variations);
            Some ("srcset", (fun v -> `String v) value__.srcset);
            Some
              ( "focalPoint",
                (function None -> `Null | Some v -> Media_focal_point.to_yojson v) value__.focal_point );
            Some ("crop", (function None -> `Null | Some v -> Media_crop.to_yojson v) value__.crop);
-           Some ("formats", (fun v -> `List (List.map (fun v -> `String v) v)) value__.formats);
+           Some ("formats", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.formats);
          ])
 end
 
@@ -2489,7 +2503,7 @@ module Media_metadata = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("contentId", (fun v -> `Int v) value__.content_id);
            Some ("attribute", (fun v -> `String v) value__.attribute);
@@ -2500,7 +2514,7 @@ module Media_metadata = struct
            Some ("width", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.width);
            Some ("height", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.height);
            Some ("pageCount", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.page_count);
-           Some ("exif", (fun v -> `List (List.map Media_exif_entry.to_yojson v)) value__.exif);
+           Some ("exif", (fun v -> `List (Stdlib.List.map Media_exif_entry.to_yojson v)) value__.exif);
          ])
 end
 
@@ -2584,7 +2598,7 @@ module Media_upload = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("uploadId", (fun v -> `String v) value__.upload_id);
            Some ("state", Media_upload_state.to_yojson value__.state);
@@ -2635,14 +2649,15 @@ module Media_upload_signed = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("upload", Media_upload.to_yojson value__.upload);
            Some ("url", (fun v -> `String v) value__.url);
            Some ("method", Media_upload_signed_method.to_yojson value__.method_);
            Some
              ( "headers",
-               (fun v -> `Assoc (List.map (fun (k, x) -> (k, (fun v -> `String v) x)) v)) value__.headers );
+               (fun v -> `Assoc (Stdlib.List.map (fun (k, x) -> (k, (fun v -> `String v) x)) v))
+                 value__.headers );
            Some ("maxBytes", (fun v -> `Int v) value__.max_bytes);
          ])
 end
@@ -2672,12 +2687,12 @@ module Metadata = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("title", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.title);
            Some
              ("description", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.description);
-           Some ("keywords", (fun v -> `List (List.map (fun v -> `String v) v)) value__.keywords);
+           Some ("keywords", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.keywords);
            Some ("priority", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.priority);
            Some ("change", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.change);
            Some ("sitemapUse", (function None -> `Null | Some v -> (fun v -> `Bool v) v) value__.sitemap_use);
@@ -2790,16 +2805,16 @@ module Operation_problem = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("type", (fun v -> `String v) value__.type_);
            Some ("title", (fun v -> `String v) value__.title);
            Some ("status", (fun v -> `Int v) value__.status);
-           Option.map (fun v -> ("detail", (fun v -> `String v) v)) value__.detail;
+           Stdlib.Option.map (fun v -> ("detail", (fun v -> `String v) v)) value__.detail;
            Some ("code", Operation_problem_code.to_yojson value__.code);
-           Option.map (fun v -> ("requestId", (fun v -> `String v) v)) value__.request_id;
-           Option.map
-             (fun v -> ("errors", (fun v -> `List (List.map (fun (v : Yojson.Safe.t) -> v) v)) v))
+           Stdlib.Option.map (fun v -> ("requestId", (fun v -> `String v) v)) value__.request_id;
+           Stdlib.Option.map
+             (fun v -> ("errors", (fun v -> `List (Stdlib.List.map (fun (v : Yojson.Safe.t) -> v) v)) v))
              value__.errors;
          ])
 end
@@ -2821,7 +2836,7 @@ module Option = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.id);
            Some ("value", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.value);
@@ -2843,10 +2858,10 @@ module Option_group = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
-           Some ("options", (fun v -> `List (List.map Option.to_yojson v)) value__.options);
+           Some ("options", (fun v -> `List (Stdlib.List.map Option.to_yojson v)) value__.options);
          ])
 end
 
@@ -2862,10 +2877,10 @@ module Option_list = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
-           Some ("options", (fun v -> `List (List.map Option.to_yojson v)) value__.options);
+           Some ("options", (fun v -> `List (Stdlib.List.map Option.to_yojson v)) value__.options);
          ])
 end
 
@@ -2906,7 +2921,7 @@ module Price = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("price", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.price);
            Some ("incVat", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.inc_vat);
@@ -2990,14 +3005,14 @@ module Problem = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("type", (fun v -> `String v) value__.type_);
            Some ("title", (fun v -> `String v) value__.title);
            Some ("status", (fun v -> `Int v) value__.status);
-           Option.map (fun v -> ("detail", (fun v -> `String v) v)) value__.detail;
+           Stdlib.Option.map (fun v -> ("detail", (fun v -> `String v) v)) value__.detail;
            Some ("code", Problem_code.to_yojson value__.code);
-           Option.map (fun v -> ("requestId", (fun v -> `String v) v)) value__.request_id;
+           Stdlib.Option.map (fun v -> ("requestId", (fun v -> `String v) v)) value__.request_id;
          ])
 end
 
@@ -3020,7 +3035,7 @@ module Range = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
            Some ("start", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.start);
@@ -3041,7 +3056,7 @@ module Rating = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("average", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.average);
            Some ("count", (fun v -> `Int v) value__.count);
@@ -3083,7 +3098,7 @@ module Rich_text_link = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("urlId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.url_id);
            Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
@@ -3122,12 +3137,12 @@ module Rich_text = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("html", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.html);
            Some ("text", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.text);
            Some ("xml", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.xml);
-           Some ("links", (fun v -> `List (List.map Rich_text_link.to_yojson v)) value__.links);
+           Some ("links", (fun v -> `List (Stdlib.List.map Rich_text_link.to_yojson v)) value__.links);
          ])
 end
 
@@ -3158,7 +3173,7 @@ module Tag = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("id", (fun v -> `Int v) value__.id);
            Some ("keyword", (fun v -> `String v) value__.keyword);
@@ -3168,7 +3183,7 @@ module Tag = struct
            Some ("depth", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.depth);
            Some
              ("pathString", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.path_string);
-           Some ("languages", (fun v -> `List (List.map (fun v -> `String v) v)) value__.languages);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
          ])
 end
 
@@ -3185,7 +3200,7 @@ module Version_openapi = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("version", (fun v -> `String v) value__.version);
            Some ("url", (fun v -> `String v) value__.url);
@@ -3212,7 +3227,7 @@ module Version_graphql = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("enabled", (fun v -> `Bool v) value__.enabled);
            Some ("url", (fun v -> `String v) value__.url);
@@ -3249,10 +3264,10 @@ module Version = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("api", (fun v -> `Int v) value__.api);
-           Some ("apiVersions", (fun v -> `List (List.map (fun v -> `Int v) v)) value__.api_versions);
+           Some ("apiVersions", (fun v -> `List (Stdlib.List.map (fun v -> `Int v) v)) value__.api_versions);
            Some ("openapi", Version_openapi.to_yojson value__.openapi);
            Some ("schemaHash", (fun v -> `String v) value__.schema_hash);
            Some ("graphql", Version_graphql.to_yojson value__.graphql);
@@ -3273,7 +3288,8 @@ module Editorial_approval_approve_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id [ Option.map (fun v -> ("comment", (fun v -> `String v) v)) value__.comment ])
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("comment", (fun v -> `String v) v)) value__.comment ])
 end
 
 (** Editorial_approval_comment_request. *)
@@ -3286,7 +3302,7 @@ module Editorial_approval_comment_request = struct
     Ok { text }
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
-    `Assoc (List.filter_map Fun.id [ Some ("text", (fun v -> `String v) value__.text) ])
+    `Assoc (Stdlib.List.filter_map Stdlib.Fun.id [ Some ("text", (fun v -> `String v) value__.text) ])
 end
 
 (** Editorial_approval_reject_request. *)
@@ -3300,7 +3316,8 @@ module Editorial_approval_reject_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id [ Option.map (fun v -> ("comment", (fun v -> `String v) v)) value__.comment ])
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("comment", (fun v -> `String v) v)) value__.comment ])
 end
 
 (** Editorial_content_create_request. *)
@@ -3326,14 +3343,14 @@ module Editorial_content_create_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("parentNodeId", (fun v -> `Int v) value__.parent_node_id);
            Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
-           Some ("fields", (fun v -> `List (List.map Editorial_field.to_yojson v)) value__.fields);
-           Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
-           Option.map (fun v -> ("remoteId", (fun v -> `String v) v)) value__.remote_id;
-           Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
+           Some ("fields", (fun v -> `List (Stdlib.List.map Editorial_field.to_yojson v)) value__.fields);
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Stdlib.Option.map (fun v -> ("remoteId", (fun v -> `String v) v)) value__.remote_id;
+           Stdlib.Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
          ])
 end
 
@@ -3348,8 +3365,8 @@ module Editorial_location_remove_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
-         [ Option.map (fun v -> ("moveToTrash", (fun v -> `Bool v) v)) value__.move_to_trash ])
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("moveToTrash", (fun v -> `Bool v) v)) value__.move_to_trash ])
 end
 
 (** Editorial_location_move_request. *)
@@ -3362,7 +3379,9 @@ module Editorial_location_move_request = struct
     Ok { new_parent_node_id }
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
-    `Assoc (List.filter_map Fun.id [ Some ("newParentNodeId", (fun v -> `Int v) value__.new_parent_node_id) ])
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("newParentNodeId", (fun v -> `Int v) value__.new_parent_node_id) ])
 end
 
 (** Editorial_drafts_create_request. *)
@@ -3377,10 +3396,10 @@ module Editorial_drafts_create_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Option.map (fun v -> ("fromVersion", (fun v -> `Int v) v)) value__.from_version;
-           Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Stdlib.Option.map (fun v -> ("fromVersion", (fun v -> `Int v) v)) value__.from_version;
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
          ])
 end
 
@@ -3394,7 +3413,9 @@ module Editorial_location_add_request = struct
     Ok { parent_node_id }
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
-    `Assoc (List.filter_map Fun.id [ Some ("parentNodeId", (fun v -> `Int v) value__.parent_node_id) ])
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("parentNodeId", (fun v -> `Int v) value__.parent_node_id) ])
 end
 
 (** Editorial_lock_acquire_request. *)
@@ -3408,7 +3429,8 @@ module Editorial_lock_acquire_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id [ Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
 end
 
 (** Editorial_lock_force_release_request. *)
@@ -3422,7 +3444,8 @@ module Editorial_lock_force_release_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id [ Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
 end
 
 (** Editorial_lock_release_request. *)
@@ -3436,7 +3459,8 @@ module Editorial_lock_release_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id [ Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
 end
 
 (** Editorial_translation_add_request. *)
@@ -3454,12 +3478,12 @@ module Editorial_translation_add_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Option.map
-             (fun v -> ("fields", (fun v -> `List (List.map Editorial_field.to_yojson v)) v))
+           Stdlib.Option.map
+             (fun v -> ("fields", (fun v -> `List (Stdlib.List.map Editorial_field.to_yojson v)) v))
              value__.fields;
-           Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
+           Stdlib.Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
          ])
 end
 
@@ -3478,10 +3502,10 @@ module Editorial_preview_token_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
-           Option.map (fun v -> ("ttl", (fun v -> `Int v) v)) value__.ttl;
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Stdlib.Option.map (fun v -> ("ttl", (fun v -> `Int v) v)) value__.ttl;
          ])
 end
 
@@ -3506,11 +3530,11 @@ module Editorial_schedule_set_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
-           Option.map (fun v -> ("publishAt", (fun v -> `String v) v)) value__.publish_at;
-           Option.map (fun v -> ("takeDownAt", (fun v -> `String v) v)) value__.take_down_at;
-           Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
+           Stdlib.Option.map (fun v -> ("publishAt", (fun v -> `String v) v)) value__.publish_at;
+           Stdlib.Option.map (fun v -> ("takeDownAt", (fun v -> `String v) v)) value__.take_down_at;
+           Stdlib.Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
          ])
 end
 
@@ -3533,14 +3557,14 @@ module Media_focal_point_set_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("version", (fun v -> `Int v) value__.version);
-           Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
            Some
              ( "focalPoint",
                (function None -> `Null | Some v -> Media_focal_point.to_yojson v) value__.focal_point );
-           Option.map (fun v -> ("crop", Media_crop.to_yojson v)) value__.crop;
+           Stdlib.Option.map (fun v -> ("crop", Media_crop.to_yojson v)) value__.crop;
          ])
 end
 
@@ -3569,14 +3593,14 @@ module Media_upload_sign_request = struct
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
-      (List.filter_map Fun.id
+      (Stdlib.List.filter_map Stdlib.Fun.id
          [
            Some ("contentId", (fun v -> `Int v) value__.content_id);
            Some ("version", (fun v -> `Int v) value__.version);
            Some ("attribute", (fun v -> `String v) value__.attribute);
-           Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
            Some ("name", (fun v -> `String v) value__.name);
-           Option.map (fun v -> ("type", (fun v -> `String v) v)) value__.type_;
+           Stdlib.Option.map (fun v -> ("type", (fun v -> `String v) v)) value__.type_;
            Some ("size", (fun v -> `Int v) value__.size);
          ])
 end
@@ -3591,5 +3615,7 @@ module Media_upload_commit_request = struct
     Ok { text }
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
-    `Assoc (List.filter_map Fun.id [ Option.map (fun v -> ("text", (fun v -> `String v) v)) value__.text ])
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("text", (fun v -> `String v) v)) value__.text ])
 end
