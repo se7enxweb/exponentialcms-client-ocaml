@@ -351,7 +351,8 @@ def decoder(ir, prefix=""):
 
 
 def encoder(ir, prefix=""):
-    """An OCaml function from the value to its Yojson.Safe.t; an option is null when it is None."""
+    """An OCaml function from the value to its Yojson.Safe.t; an option is null when it is None. Stdlib modules
+    are named in full: a schema can be named Option or List."""
     return {
         "string": lambda: "(fun v -> `String v)",
         "int": lambda: "(fun v -> `Int v)",
@@ -360,8 +361,8 @@ def encoder(ir, prefix=""):
         "json": lambda: "(fun (v : Yojson.Safe.t) -> v)",
         "fields": lambda: "(fun v -> `Assoc v)",
         "module": lambda: f"{prefix}{ir[1]}.to_yojson",
-        "list": lambda: f"(fun v -> `List (List.map {encoder(ir[1], prefix)} v))",
-        "map": lambda: f"(fun v -> `Assoc (List.map (fun (k, x) -> (k, {encoder(ir[1], prefix)} x)) v))",
+        "list": lambda: f"(fun v -> `List (Stdlib.List.map {encoder(ir[1], prefix)} v))",
+        "map": lambda: f"(fun v -> `Assoc (Stdlib.List.map (fun (k, x) -> (k, {encoder(ir[1], prefix)} x)) v))",
         "option": lambda: f"(function None -> `Null | Some v -> {encoder(ir[1], prefix)} v)",
     }[ir[0]]()
 
@@ -433,10 +434,10 @@ def models(contract):
             names = "; ".join(f for _, f, _, _, _, _ in fields)
             out.append(f"    Ok {{ {names} }}\n\n")
             # the encoder: a property that is not required and None is left out, a required one that is None is null
-            out.append("  let to_yojson (value__ : t) : Yojson.Safe.t =\n    `Assoc\n      (List.filter_map Fun.id\n         [\n")
+            out.append("  let to_yojson (value__ : t) : Yojson.Safe.t =\n    `Assoc\n      (Stdlib.List.filter_map Stdlib.Fun.id\n         [\n")
             for prop, field, ir, _, _, req in fields:
                 if ir[0] == "option" and not req:
-                    out.append(f"           Option.map (fun v -> ({json.dumps(prop)}, {encoder(ir[1])} v)) value__.{field};\n")
+                    out.append(f"           Stdlib.Option.map (fun v -> ({json.dumps(prop)}, {encoder(ir[1])} v)) value__.{field};\n")
                 else:
                     out.append(f"           Some ({json.dumps(prop)}, {encoder(ir)} value__.{field});\n")
             out.append("         ])\nend\n\n")
