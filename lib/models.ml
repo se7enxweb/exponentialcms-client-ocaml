@@ -7,6 +7,157 @@
 
 let ( let* ) = Result.bind
 
+(** Access_node. *)
+module Access_node = struct
+  type t = {
+    node_id : int;  (** [nodeId] *)
+    read : bool;  (** [read] *)
+    edit : bool;  (** [edit] *)
+    remove : bool;  (** [remove] *)
+    hide : bool;  (** [hide] *)
+    move : bool;  (** Move it away (where to is checked per target). *)
+    add_location : bool;  (** [addLocation] *)
+    remove_location : bool;  (** [removeLocation] *)
+    create : bool;  (** Create something below it. *)
+    create_classes : string list;  (** The classes the requester may create below it (identifiers). *)
+    edit_languages : string list;  (** The languages of the content the requester may edit (locales). *)
+    create_languages : string list;  (** The languages the requester may add a translation in. *)
+    diff : bool;  (** Compare its versions. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Access_node" input__ in
+    let* node_id = Decode.required members__ "nodeId" Decode.int in
+    let* read = Decode.required members__ "read" Decode.bool in
+    let* edit = Decode.required members__ "edit" Decode.bool in
+    let* remove = Decode.required members__ "remove" Decode.bool in
+    let* hide = Decode.required members__ "hide" Decode.bool in
+    let* move = Decode.required members__ "move" Decode.bool in
+    let* add_location = Decode.required members__ "addLocation" Decode.bool in
+    let* remove_location = Decode.required members__ "removeLocation" Decode.bool in
+    let* create = Decode.required members__ "create" Decode.bool in
+    let* create_classes = Decode.required members__ "createClasses" (Decode.list Decode.string) in
+    let* edit_languages = Decode.required members__ "editLanguages" (Decode.list Decode.string) in
+    let* create_languages = Decode.required members__ "createLanguages" (Decode.list Decode.string) in
+    let* diff = Decode.required members__ "diff" Decode.bool in
+    Ok
+      {
+        node_id;
+        read;
+        edit;
+        remove;
+        hide;
+        move;
+        add_location;
+        remove_location;
+        create;
+        create_classes;
+        edit_languages;
+        create_languages;
+        diff;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("nodeId", (fun v -> `Int v) value__.node_id);
+           Some ("read", (fun v -> `Bool v) value__.read);
+           Some ("edit", (fun v -> `Bool v) value__.edit);
+           Some ("remove", (fun v -> `Bool v) value__.remove);
+           Some ("hide", (fun v -> `Bool v) value__.hide);
+           Some ("move", (fun v -> `Bool v) value__.move);
+           Some ("addLocation", (fun v -> `Bool v) value__.add_location);
+           Some ("removeLocation", (fun v -> `Bool v) value__.remove_location);
+           Some ("create", (fun v -> `Bool v) value__.create);
+           Some
+             ( "createClasses",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.create_classes );
+           Some
+             ( "editLanguages",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.edit_languages );
+           Some
+             ( "createLanguages",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.create_languages );
+           Some ("diff", (fun v -> `Bool v) value__.diff);
+         ])
+end
+
+(** Access_capabilities. *)
+module Access_capabilities = struct
+  type t = { signed_in : bool;  (** [signedIn] *) nodes : Access_node.t list  (** [nodes] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Access_capabilities" input__ in
+    let* signed_in = Decode.required members__ "signedIn" Decode.bool in
+    let* nodes = Decode.required members__ "nodes" (Decode.list Access_node.of_yojson) in
+    Ok { signed_in; nodes }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("signedIn", (fun v -> `Bool v) value__.signed_in);
+           Some ("nodes", (fun v -> `List (Stdlib.List.map Access_node.to_yojson v)) value__.nodes);
+         ])
+end
+
+(** limited: by sections, subtrees, classes or the like, which are not answered. A value a newer installation
+    sends and this client does not know is [Other value]. *)
+module Access_result_access = struct
+  type t =
+    | Yes  (** [yes] *)
+    | Limited  (** [limited] *)
+    | No  (** [no] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function "yes" -> Yes | "limited" -> Limited | "no" -> No | value -> Other value
+  let to_string = function Yes -> "yes" | Limited -> "limited" | No -> "no" | Other value -> value
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Access_result. *)
+module Access_result = struct
+  type t = {
+    module_ : string;  (** [module] *)
+    function_ : string;  (** [function] *)
+    access : Access_result_access.t;
+        (** limited: by sections, subtrees, classes or the like, which are not answered. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Access_result" input__ in
+    let* module_ = Decode.required members__ "module" Decode.string in
+    let* function_ = Decode.required members__ "function" Decode.string in
+    let* access = Decode.required members__ "access" Access_result_access.of_yojson in
+    Ok { module_; function_; access }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("module", (fun v -> `String v) value__.module_);
+           Some ("function", (fun v -> `String v) value__.function_);
+           Some ("access", Access_result_access.to_yojson value__.access);
+         ])
+end
+
+(** Access_checks. *)
+module Access_checks = struct
+  type t = { items : Access_result.t list  (** [items] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Access_checks" input__ in
+    let* items = Decode.required members__ "items" (Decode.list Access_result.of_yojson) in
+    Ok { items }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("items", (fun v -> `List (Stdlib.List.map Access_result.to_yojson v)) value__.items) ])
+end
+
 (** An author of an authors field. *)
 module Author = struct
   type t = { name : string option  (** [name] *) }
@@ -15,6 +166,11 @@ module Author = struct
     let* members__ = Decode.obj "Author" input__ in
     let* name = Decode.optional members__ "name" Decode.string in
     Ok { name }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name) ])
 end
 
 (** A file field. *)
@@ -38,6 +194,19 @@ module Binary_file = struct
     let* stored_name = Decode.optional members__ "storedName" Decode.string in
     let* path = Decode.optional members__ "path" Decode.string in
     Ok { file_name; mime_type; size; url; stored_name; path }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("fileName", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.file_name);
+           Some ("mimeType", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.mime_type);
+           Some ("size", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.size);
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some
+             ("storedName", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.stored_name);
+           Some ("path", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.path);
+         ])
 end
 
 (** A location of the content tree (a node). *)
@@ -86,6 +255,112 @@ module Location = struct
         href;
         children_href;
       }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("remoteId", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.remote_id);
+           Some ("parentId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.parent_id);
+           Some ("contentId", (fun v -> `Int v) value__.content_id);
+           Some ("depth", (fun v -> `Int v) value__.depth);
+           Some ("pathString", (fun v -> `String v) value__.path_string);
+           Some ("priority", (fun v -> `Int v) value__.priority);
+           Some ("hidden", (fun v -> `Bool v) value__.hidden);
+           Some ("invisible", (fun v -> `Bool v) value__.invisible);
+           Some ("urlAlias", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url_alias);
+           Some ("href", (fun v -> `String v) value__.href);
+           Some ("childrenHref", (fun v -> `String v) value__.children_href);
+         ])
+end
+
+(** Content of any class. *)
+module Content = struct
+  type t = {
+    id : int;  (** The content object id. *)
+    remote_id : string;  (** [remoteId] *)
+    class_identifier : string;  (** [classIdentifier] *)
+    class_name : string;  (** [className] *)
+    name : string;  (** The name, in the translation read. *)
+    language : string;  (** The translation the fields are read in (eng-GB). *)
+    languages : string list;  (** [languages] *)
+    main_language : string;  (** [mainLanguage] *)
+    published : string option;  (** (RFC 3339 date and time) *)
+    modified : string option;  (** (RFC 3339 date and time) *)
+    owner_id : int option;  (** [ownerId] *)
+    section_id : int option;  (** [sectionId] *)
+    main_location_id : int option;  (** [mainLocationId] *)
+    url : string option;  (** The address on the site, in this siteaccess. *)
+    location : Location.t option;  (** [location] *)
+    href : string;  (** This content in the API. *)
+    fields : (string * Yojson.Safe.t) list;  (** [fields] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Content" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* remote_id = Decode.required members__ "remoteId" Decode.string in
+    let* class_identifier = Decode.required members__ "classIdentifier" Decode.string in
+    let* class_name = Decode.required members__ "className" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* languages = Decode.required members__ "languages" (Decode.list Decode.string) in
+    let* main_language = Decode.required members__ "mainLanguage" Decode.string in
+    let* published = Decode.optional members__ "published" Decode.string in
+    let* modified = Decode.optional members__ "modified" Decode.string in
+    let* owner_id = Decode.optional members__ "ownerId" Decode.int in
+    let* section_id = Decode.optional members__ "sectionId" Decode.int in
+    let* main_location_id = Decode.optional members__ "mainLocationId" Decode.int in
+    let* url = Decode.optional members__ "url" Decode.string in
+    let* location = Decode.optional members__ "location" Location.of_yojson in
+    let* href = Decode.required members__ "href" Decode.string in
+    let* fields = Decode.required members__ "fields" Decode.assoc in
+    Ok
+      {
+        id;
+        remote_id;
+        class_identifier;
+        class_name;
+        name;
+        language;
+        languages;
+        main_language;
+        published;
+        modified;
+        owner_id;
+        section_id;
+        main_location_id;
+        url;
+        location;
+        href;
+        fields;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("remoteId", (fun v -> `String v) value__.remote_id);
+           Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
+           Some ("className", (fun v -> `String v) value__.class_name);
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
+           Some ("mainLanguage", (fun v -> `String v) value__.main_language);
+           Some ("published", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.published);
+           Some ("modified", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.modified);
+           Some ("ownerId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.owner_id);
+           Some ("sectionId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.section_id);
+           Some
+             ( "mainLocationId",
+               (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.main_location_id );
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("location", (function None -> `Null | Some v -> Location.to_yojson v) value__.location);
+           Some ("href", (fun v -> `String v) value__.href);
+           Some ("fields", (fun v -> `Assoc v) value__.fields);
+         ])
 end
 
 (** What every content has; the fields depend on its class. *)
@@ -149,10 +424,32 @@ module Content_base = struct
         href;
         fields;
       }
-end
 
-module Content = Content_base
-(** Content of any class. *)
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("remoteId", (fun v -> `String v) value__.remote_id);
+           Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
+           Some ("className", (fun v -> `String v) value__.class_name);
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
+           Some ("mainLanguage", (fun v -> `String v) value__.main_language);
+           Some ("published", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.published);
+           Some ("modified", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.modified);
+           Some ("ownerId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.owner_id);
+           Some ("sectionId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.section_id);
+           Some
+             ( "mainLocationId",
+               (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.main_location_id );
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("location", (function None -> `Null | Some v -> Location.to_yojson v) value__.location);
+           Some ("href", (fun v -> `String v) value__.href);
+           Some ("fields", (fun v -> `Assoc v) value__.fields);
+         ])
+end
 
 (** A chosen option of a selection field. *)
 module Selection_option = struct
@@ -163,6 +460,14 @@ module Selection_option = struct
     let* id = Decode.required members__ "id" Decode.int in
     let* name = Decode.optional members__ "name" Decode.string in
     Ok { id; name }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
+         ])
 end
 
 (** Content_class_field. *)
@@ -189,6 +494,22 @@ module Content_class_field = struct
     let* searchable = Decode.required members__ "searchable" Decode.bool in
     let* options = Decode.optional members__ "options" (Decode.list Selection_option.of_yojson) in
     Ok { identifier; name; description; datatype; required; translatable; searchable; options }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("identifier", (fun v -> `String v) value__.identifier);
+           Some ("name", (fun v -> `String v) value__.name);
+           Stdlib.Option.map (fun v -> ("description", (fun v -> `String v) v)) value__.description;
+           Some ("datatype", (fun v -> `String v) value__.datatype);
+           Some ("required", (fun v -> `Bool v) value__.required);
+           Some ("translatable", (fun v -> `Bool v) value__.translatable);
+           Some ("searchable", (fun v -> `Bool v) value__.searchable);
+           Stdlib.Option.map
+             (fun v -> ("options", (fun v -> `List (Stdlib.List.map Selection_option.to_yojson v)) v))
+             value__.options;
+         ])
 end
 
 (** Content_class. *)
@@ -215,6 +536,20 @@ module Content_class = struct
     let* fields = Decode.required members__ "fields" (Decode.list Content_class_field.of_yojson) in
     let* items_href = Decode.required members__ "itemsHref" Decode.string in
     Ok { identifier; name; description; schema; graphql_type; container; fields; items_href }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("identifier", (fun v -> `String v) value__.identifier);
+           Some ("name", (fun v -> `String v) value__.name);
+           Stdlib.Option.map (fun v -> ("description", (fun v -> `String v) v)) value__.description;
+           Some ("schema", (fun v -> `String v) value__.schema);
+           Some ("graphqlType", (fun v -> `String v) value__.graphql_type);
+           Some ("container", (fun v -> `Bool v) value__.container);
+           Some ("fields", (fun v -> `List (Stdlib.List.map Content_class_field.to_yojson v)) value__.fields);
+           Some ("itemsHref", (fun v -> `String v) value__.items_href);
+         ])
 end
 
 (** Content_class_list. *)
@@ -226,6 +561,14 @@ module Content_class_list = struct
     let* items = Decode.required members__ "items" (Decode.list Content_class.of_yojson) in
     let* schema_hash = Decode.required members__ "schemaHash" Decode.string in
     Ok { items; schema_hash }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("items", (fun v -> `List (Stdlib.List.map Content_class.to_yojson v)) value__.items);
+           Some ("schemaHash", (fun v -> `String v) value__.schema_hash);
+         ])
 end
 
 (** Page_links. *)
@@ -242,6 +585,15 @@ module Page_links = struct
     let* next = Decode.optional members__ "next" Decode.string in
     let* prev = Decode.optional members__ "prev" Decode.string in
     Ok { self; next; prev }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("self", (fun v -> `String v) value__.self);
+           Some ("next", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.next);
+           Some ("prev", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.prev);
+         ])
 end
 
 (** A page of content of any class. *)
@@ -264,6 +616,19 @@ module Content_page = struct
     let* next_cursor = Decode.optional members__ "nextCursor" Decode.string in
     let* links = Decode.required members__ "links" Page_links.of_yojson in
     Ok { items; total; limit; offset; next_cursor; links }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("items", (fun v -> `List (Stdlib.List.map Content.to_yojson v)) value__.items);
+           Some ("total", (fun v -> `Int v) value__.total);
+           Some ("limit", (fun v -> `Int v) value__.limit);
+           Some ("offset", (fun v -> `Int v) value__.offset);
+           Some
+             ("nextCursor", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.next_cursor);
+           Some ("links", Page_links.to_yojson value__.links);
+         ])
 end
 
 (** Content a relation field points to, when the user may read it: follow href for all of it. *)
@@ -288,6 +653,21 @@ module Content_reference = struct
     let* url = Decode.optional members__ "url" Decode.string in
     let* href = Decode.required members__ "href" Decode.string in
     Ok { id; remote_id; class_identifier; name; main_location_id; url; href }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("remoteId", (fun v -> `String v) value__.remote_id);
+           Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
+           Some ("name", (fun v -> `String v) value__.name);
+           Some
+             ( "mainLocationId",
+               (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.main_location_id );
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("href", (fun v -> `String v) value__.href);
+         ])
 end
 
 (** A country. *)
@@ -299,6 +679,14 @@ module Country = struct
     let* code = Decode.required members__ "code" Decode.string in
     let* name = Decode.optional members__ "name" Decode.string in
     Ok { code; name }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("code", (fun v -> `String v) value__.code);
+           Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
+         ])
 end
 
 (** A price of a multi-price field (ezmultiprice) in one currency. *)
@@ -315,6 +703,1275 @@ module Currency_price = struct
     let* value = Decode.optional members__ "value" Decode.float in
     let* type_ = Decode.optional members__ "type" Decode.int in
     Ok { currency; value; type_ }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("currency", (fun v -> `String v) value__.currency);
+           Some ("value", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.value);
+           Some ("type", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.type_);
+         ])
+end
+
+(** Editorial_capabilities. *)
+module Editorial_capabilities = struct
+  type t = {
+    mutations_enabled : bool;  (** graphql.ini MutationsEnabled. *)
+    draft_editing : bool;  (** graphql.ini DraftEditing. *)
+    edit_locks : bool;  (** content.ini \[EditLockSettings\] Enabled. *)
+    max_upload_size : int;  (** Bytes (graphql.ini MaxUploadSize). *)
+    languages : string list;  (** SiteLanguageList, by priority. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_capabilities" input__ in
+    let* mutations_enabled = Decode.required members__ "mutationsEnabled" Decode.bool in
+    let* draft_editing = Decode.required members__ "draftEditing" Decode.bool in
+    let* edit_locks = Decode.required members__ "editLocks" Decode.bool in
+    let* max_upload_size = Decode.required members__ "maxUploadSize" Decode.int in
+    let* languages = Decode.required members__ "languages" (Decode.list Decode.string) in
+    Ok { mutations_enabled; draft_editing; edit_locks; max_upload_size; languages }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("mutationsEnabled", (fun v -> `Bool v) value__.mutations_enabled);
+           Some ("draftEditing", (fun v -> `Bool v) value__.draft_editing);
+           Some ("editLocks", (fun v -> `Bool v) value__.edit_locks);
+           Some ("maxUploadSize", (fun v -> `Int v) value__.max_upload_size);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
+         ])
+end
+
+(** PENDING: a workflow holds it; CANCELLED: nothing changed. A value a newer installation sends and this
+    client does not know is [Other value]. *)
+module Editorial_content_result_status = struct
+  type t =
+    | Published  (** [PUBLISHED] *)
+    | Draft  (** [DRAFT] *)
+    | Pending  (** [PENDING] *)
+    | Cancelled  (** [CANCELLED] *)
+    | Done  (** [DONE] *)
+    | Trashed  (** [TRASHED] *)
+    | Deleted  (** [DELETED] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function
+    | "PUBLISHED" -> Published
+    | "DRAFT" -> Draft
+    | "PENDING" -> Pending
+    | "CANCELLED" -> Cancelled
+    | "DONE" -> Done
+    | "TRASHED" -> Trashed
+    | "DELETED" -> Deleted
+    | value -> Other value
+
+  let to_string = function
+    | Published -> "PUBLISHED"
+    | Draft -> "DRAFT"
+    | Pending -> "PENDING"
+    | Cancelled -> "CANCELLED"
+    | Done -> "DONE"
+    | Trashed -> "TRASHED"
+    | Deleted -> "DELETED"
+    | Other value -> value
+
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** What a change did (the GraphQL ContentPayload without content). *)
+module Editorial_content_result = struct
+  type t = {
+    status : Editorial_content_result_status.t;
+        (** PENDING: a workflow holds it; CANCELLED: nothing changed. *)
+    content_id : int option;  (** [contentId] *)
+    node_id : int option;  (** The location changed or made. *)
+    version : int option;  (** [version] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_content_result" input__ in
+    let* status = Decode.required members__ "status" Editorial_content_result_status.of_yojson in
+    let* content_id = Decode.optional members__ "contentId" Decode.int in
+    let* node_id = Decode.optional members__ "nodeId" Decode.int in
+    let* version = Decode.optional members__ "version" Decode.int in
+    Ok { status; content_id; node_id; version }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("status", Editorial_content_result_status.to_yojson value__.status);
+           Some ("contentId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.content_id);
+           Some ("nodeId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.node_id);
+           Some ("version", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.version);
+         ])
+end
+
+(** Editorial_diff_field. *)
+module Editorial_diff_field = struct
+  type t = {
+    identifier : string;  (** [identifier] *)
+    datatype : string;  (** [datatype] *)
+    from : string option;  (** The field in the datatype's string form (null: not in that version). *)
+    to_ : string option;  (** [to] *)
+    changed : bool;  (** [changed] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_diff_field" input__ in
+    let* identifier = Decode.required members__ "identifier" Decode.string in
+    let* datatype = Decode.required members__ "datatype" Decode.string in
+    let* from = Decode.optional members__ "from" Decode.string in
+    let* to_ = Decode.optional members__ "to" Decode.string in
+    let* changed = Decode.required members__ "changed" Decode.bool in
+    Ok { identifier; datatype; from; to_; changed }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("identifier", (fun v -> `String v) value__.identifier);
+           Some ("datatype", (fun v -> `String v) value__.datatype);
+           Some ("from", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.from);
+           Some ("to", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.to_);
+           Some ("changed", (fun v -> `Bool v) value__.changed);
+         ])
+end
+
+(** Editorial_diff. *)
+module Editorial_diff = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    from : int;  (** [from] *)
+    to_ : int;  (** [to] *)
+    language : string;  (** [language] *)
+    changed : int;  (** How many fields differ. *)
+    fields : Editorial_diff_field.t list;  (** [fields] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_diff" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* from = Decode.required members__ "from" Decode.int in
+    let* to_ = Decode.required members__ "to" Decode.int in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* changed = Decode.required members__ "changed" Decode.int in
+    let* fields = Decode.required members__ "fields" (Decode.list Editorial_diff_field.of_yojson) in
+    Ok { object_id; from; to_; language; changed; fields }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("from", (fun v -> `Int v) value__.from);
+           Some ("to", (fun v -> `Int v) value__.to_);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("changed", (fun v -> `Int v) value__.changed);
+           Some ("fields", (fun v -> `List (Stdlib.List.map Editorial_diff_field.to_yojson v)) value__.fields);
+         ])
+end
+
+(** Editorial_editing_item. *)
+module Editorial_editing_item = struct
+  type t = {
+    version : int;  (** [version] *)
+    language : string;  (** [language] *)
+    creator_id : int;  (** [creatorId] *)
+    mine : bool;  (** [mine] *)
+    modified : string;  (** ISO 8601: the last change of the draft. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_editing_item" input__ in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* creator_id = Decode.required members__ "creatorId" Decode.int in
+    let* mine = Decode.required members__ "mine" Decode.bool in
+    let* modified = Decode.required members__ "modified" Decode.string in
+    Ok { version; language; creator_id; mine; modified }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("creatorId", (fun v -> `Int v) value__.creator_id);
+           Some ("mine", (fun v -> `Bool v) value__.mine);
+           Some ("modified", (fun v -> `String v) value__.modified);
+         ])
+end
+
+(** Editorial_editing. *)
+module Editorial_editing = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    minutes : int;  (** A draft changed within these minutes counts. *)
+    items : Editorial_editing_item.t list;  (** [items] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_editing" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* minutes = Decode.required members__ "minutes" Decode.int in
+    let* items = Decode.required members__ "items" (Decode.list Editorial_editing_item.of_yojson) in
+    Ok { object_id; minutes; items }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("minutes", (fun v -> `Int v) value__.minutes);
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_editing_item.to_yojson v)) value__.items);
+         ])
+end
+
+(** Rich text only: TEXT or HTML. A value a newer installation sends and this client does not know is
+    [Other value]. *)
+module Editorial_field_format = struct
+  type t =
+    | Raw  (** [RAW] *)
+    | Text  (** [TEXT] *)
+    | Html  (** [HTML] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function "RAW" -> Raw | "TEXT" -> Text | "HTML" -> Html | value -> Other value
+  let to_string = function Raw -> "RAW" | Text -> "TEXT" | Html -> "HTML" | Other value -> value
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** A field to write (the GraphQL FieldInput without upload). *)
+module Editorial_field = struct
+  type t = {
+    identifier : string;  (** The attribute identifier. *)
+    value : string option;  (** The value in the string format of the datatype. *)
+    format : Editorial_field_format.t option;  (** Rich text only: TEXT or HTML. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_field" input__ in
+    let* identifier = Decode.required members__ "identifier" Decode.string in
+    let* value = Decode.optional members__ "value" Decode.string in
+    let* format = Decode.optional members__ "format" Editorial_field_format.of_yojson in
+    Ok { identifier; value; format }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("identifier", (fun v -> `String v) value__.identifier);
+           Stdlib.Option.map (fun v -> ("value", (fun v -> `String v) v)) value__.value;
+           Stdlib.Option.map (fun v -> ("format", Editorial_field_format.to_yojson v)) value__.format;
+         ])
+end
+
+(** Editorial_form_categories_names_item. *)
+module Editorial_form_categories_names_item = struct
+  type t = { identifier : string;  (** [identifier] *) name : string  (** [name] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form_categories_names_item" input__ in
+    let* identifier = Decode.required members__ "identifier" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    Ok { identifier; name }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("identifier", (fun v -> `String v) value__.identifier);
+           Some ("name", (fun v -> `String v) value__.name);
+         ])
+end
+
+(** content.ini \[ClassAttributeSettings\]: the default category and the name of each category. *)
+module Editorial_form_categories = struct
+  type t = {
+    default : string;  (** [default] *)
+    names : Editorial_form_categories_names_item.t list;  (** [names] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form_categories" input__ in
+    let* default = Decode.required members__ "default" Decode.string in
+    let* names =
+      Decode.required members__ "names" (Decode.list Editorial_form_categories_names_item.of_yojson)
+    in
+    Ok { default; names }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("default", (fun v -> `String v) value__.default);
+           Some
+             ( "names",
+               (fun v -> `List (Stdlib.List.map Editorial_form_categories_names_item.to_yojson v))
+                 value__.names );
+         ])
+end
+
+(** ezuser: the login, the e-mail and whether the login is stored; never a password. *)
+module Editorial_form_field_account = struct
+  type t = {
+    login : string option;  (** [login] *)
+    email : string option;  (** [email] *)
+    has_stored_login : bool option;  (** [hasStoredLogin] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form_field_account" input__ in
+    let* login = Decode.optional members__ "login" Decode.string in
+    let* email = Decode.optional members__ "email" Decode.string in
+    let* has_stored_login = Decode.optional members__ "hasStoredLogin" Decode.bool in
+    Ok { login; email; has_stored_login }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Stdlib.Option.map (fun v -> ("login", (fun v -> `String v) v)) value__.login;
+           Stdlib.Option.map (fun v -> ("email", (fun v -> `String v) v)) value__.email;
+           Stdlib.Option.map (fun v -> ("hasStoredLogin", (fun v -> `Bool v) v)) value__.has_stored_login;
+         ])
+end
+
+(** The class attribute's settings: dataInt1-4, dataFloat1-4, dataText1-5 (eztext: dataInt1 rows; ezimage:
+    dataInt1 the largest file in MB). *)
+module Editorial_form_field_settings = struct
+  type t = {
+    data_int1 : int option;  (** [dataInt1] *)
+    data_int2 : int option;  (** [dataInt2] *)
+    data_int3 : int option;  (** [dataInt3] *)
+    data_int4 : int option;  (** [dataInt4] *)
+    data_float1 : float option;  (** [dataFloat1] *)
+    data_float2 : float option;  (** [dataFloat2] *)
+    data_float3 : float option;  (** [dataFloat3] *)
+    data_float4 : float option;  (** [dataFloat4] *)
+    data_text1 : string option;  (** [dataText1] *)
+    data_text2 : string option;  (** [dataText2] *)
+    data_text3 : string option;  (** [dataText3] *)
+    data_text4 : string option;  (** [dataText4] *)
+    data_text5 : string option;  (** [dataText5] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form_field_settings" input__ in
+    let* data_int1 = Decode.optional members__ "dataInt1" Decode.int in
+    let* data_int2 = Decode.optional members__ "dataInt2" Decode.int in
+    let* data_int3 = Decode.optional members__ "dataInt3" Decode.int in
+    let* data_int4 = Decode.optional members__ "dataInt4" Decode.int in
+    let* data_float1 = Decode.optional members__ "dataFloat1" Decode.float in
+    let* data_float2 = Decode.optional members__ "dataFloat2" Decode.float in
+    let* data_float3 = Decode.optional members__ "dataFloat3" Decode.float in
+    let* data_float4 = Decode.optional members__ "dataFloat4" Decode.float in
+    let* data_text1 = Decode.optional members__ "dataText1" Decode.string in
+    let* data_text2 = Decode.optional members__ "dataText2" Decode.string in
+    let* data_text3 = Decode.optional members__ "dataText3" Decode.string in
+    let* data_text4 = Decode.optional members__ "dataText4" Decode.string in
+    let* data_text5 = Decode.optional members__ "dataText5" Decode.string in
+    Ok
+      {
+        data_int1;
+        data_int2;
+        data_int3;
+        data_int4;
+        data_float1;
+        data_float2;
+        data_float3;
+        data_float4;
+        data_text1;
+        data_text2;
+        data_text3;
+        data_text4;
+        data_text5;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Stdlib.Option.map (fun v -> ("dataInt1", (fun v -> `Int v) v)) value__.data_int1;
+           Stdlib.Option.map (fun v -> ("dataInt2", (fun v -> `Int v) v)) value__.data_int2;
+           Stdlib.Option.map (fun v -> ("dataInt3", (fun v -> `Int v) v)) value__.data_int3;
+           Stdlib.Option.map (fun v -> ("dataInt4", (fun v -> `Int v) v)) value__.data_int4;
+           Stdlib.Option.map (fun v -> ("dataFloat1", (fun v -> `Float v) v)) value__.data_float1;
+           Stdlib.Option.map (fun v -> ("dataFloat2", (fun v -> `Float v) v)) value__.data_float2;
+           Stdlib.Option.map (fun v -> ("dataFloat3", (fun v -> `Float v) v)) value__.data_float3;
+           Stdlib.Option.map (fun v -> ("dataFloat4", (fun v -> `Float v) v)) value__.data_float4;
+           Stdlib.Option.map (fun v -> ("dataText1", (fun v -> `String v) v)) value__.data_text1;
+           Stdlib.Option.map (fun v -> ("dataText2", (fun v -> `String v) v)) value__.data_text2;
+           Stdlib.Option.map (fun v -> ("dataText3", (fun v -> `String v) v)) value__.data_text3;
+           Stdlib.Option.map (fun v -> ("dataText4", (fun v -> `String v) v)) value__.data_text4;
+           Stdlib.Option.map (fun v -> ("dataText5", (fun v -> `String v) v)) value__.data_text5;
+         ])
+end
+
+(** Editorial_form_field. *)
+module Editorial_form_field = struct
+  type t = {
+    id : int;  (** [id] *)
+    class_attribute_id : int;  (** [classAttributeId] *)
+    identifier : string;  (** [identifier] *)
+    name : string;  (** The class attribute's name in the site's locale. *)
+    description : string;  (** [description] *)
+    datatype : string;  (** [datatype] *)
+    category : string;  (** The class attribute's category (empty: the default one). *)
+    required : bool;  (** [required] *)
+    information_collector : bool;  (** [informationCollector] *)
+    can_translate : bool;  (** [canTranslate] *)
+    grouped_input : bool;  (** The datatype's edit template has several inputs (a fieldset with a legend). *)
+    hidden : bool;
+        (** graphql.ini hides the field: no value is answered, and a client leaves the form to the PHP design.
+        *)
+    data_text : string option;  (** [dataText] *)
+    data_int : int option;  (** [dataInt] *)
+    data_float : float option;  (** [dataFloat] *)
+    account : Editorial_form_field_account.t option;
+        (** ezuser: the login, the e-mail and whether the login is stored; never a password. *)
+    settings : Editorial_form_field_settings.t;
+        (** The class attribute's settings: dataInt1-4, dataFloat1-4, dataText1-5 (eztext: dataInt1 rows;
+            ezimage: dataInt1 the largest file in MB). *)
+    state : Yojson.Safe.t option;
+        (** What the datatype's edit template reads beyond the stored columns (expApiFormFieldState); null:
+            the datatype answers none. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form_field" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* class_attribute_id = Decode.required members__ "classAttributeId" Decode.int in
+    let* identifier = Decode.required members__ "identifier" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* description = Decode.required members__ "description" Decode.string in
+    let* datatype = Decode.required members__ "datatype" Decode.string in
+    let* category = Decode.required members__ "category" Decode.string in
+    let* required = Decode.required members__ "required" Decode.bool in
+    let* information_collector = Decode.required members__ "informationCollector" Decode.bool in
+    let* can_translate = Decode.required members__ "canTranslate" Decode.bool in
+    let* grouped_input = Decode.required members__ "groupedInput" Decode.bool in
+    let* hidden = Decode.required members__ "hidden" Decode.bool in
+    let* data_text = Decode.optional members__ "dataText" Decode.string in
+    let* data_int = Decode.optional members__ "dataInt" Decode.int in
+    let* data_float = Decode.optional members__ "dataFloat" Decode.float in
+    let* account = Decode.optional members__ "account" Editorial_form_field_account.of_yojson in
+    let* settings = Decode.required members__ "settings" Editorial_form_field_settings.of_yojson in
+    let* state = Decode.optional members__ "state" Decode.json in
+    Ok
+      {
+        id;
+        class_attribute_id;
+        identifier;
+        name;
+        description;
+        datatype;
+        category;
+        required;
+        information_collector;
+        can_translate;
+        grouped_input;
+        hidden;
+        data_text;
+        data_int;
+        data_float;
+        account;
+        settings;
+        state;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("classAttributeId", (fun v -> `Int v) value__.class_attribute_id);
+           Some ("identifier", (fun v -> `String v) value__.identifier);
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("description", (fun v -> `String v) value__.description);
+           Some ("datatype", (fun v -> `String v) value__.datatype);
+           Some ("category", (fun v -> `String v) value__.category);
+           Some ("required", (fun v -> `Bool v) value__.required);
+           Some ("informationCollector", (fun v -> `Bool v) value__.information_collector);
+           Some ("canTranslate", (fun v -> `Bool v) value__.can_translate);
+           Some ("groupedInput", (fun v -> `Bool v) value__.grouped_input);
+           Some ("hidden", (fun v -> `Bool v) value__.hidden);
+           Some ("dataText", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.data_text);
+           Some ("dataInt", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.data_int);
+           Some ("dataFloat", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.data_float);
+           Some
+             ( "account",
+               (function None -> `Null | Some v -> Editorial_form_field_account.to_yojson v) value__.account
+             );
+           Some ("settings", Editorial_form_field_settings.to_yojson value__.settings);
+           Some
+             ("state", (function None -> `Null | Some v -> (fun (v : Yojson.Safe.t) -> v) v) value__.state);
+         ])
+end
+
+(** Editorial_form_page_blocks_item. *)
+module Editorial_form_page_blocks_item = struct
+  type t = {
+    template : string;  (** [template] *)
+    html : string;  (** The template's output for this draft, as the form includes it. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form_page_blocks_item" input__ in
+    let* template = Decode.required members__ "template" Decode.string in
+    let* html = Decode.required members__ "html" Decode.string in
+    Ok { template; html }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("template", (fun v -> `String v) value__.template);
+           Some ("html", (fun v -> `String v) value__.html);
+         ])
+end
+
+(** What the edit page adds around the fields in the siteaccess's design: the AdditionalTemplates rendered for
+    the draft, and the stylesheets and scripts they asked for (ezcss_require, ezscript_require), packed as
+    ezjscore packs them. *)
+module Editorial_form_page = struct
+  type t = {
+    locked : bool;
+        (** Another user holds the edit lock (content.ini \[EditLockSettings\]): the page shows the lock
+            instead of the form, so a client leaves it to the PHP design. *)
+    blocks : Editorial_form_page_blocks_item.t list;  (** [blocks] *)
+    stylesheet_files : string list;  (** The design stylesheets the blocks require, in order. *)
+    script_files : string list;  (** The design scripts the blocks require, in order. *)
+    stylesheets : string list;  (** stylesheetFiles packed: the addresses to link. *)
+    scripts : string list;  (** scriptFiles packed: the addresses to load. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form_page" input__ in
+    let* locked = Decode.required members__ "locked" Decode.bool in
+    let* blocks =
+      Decode.required members__ "blocks" (Decode.list Editorial_form_page_blocks_item.of_yojson)
+    in
+    let* stylesheet_files = Decode.required members__ "stylesheetFiles" (Decode.list Decode.string) in
+    let* script_files = Decode.required members__ "scriptFiles" (Decode.list Decode.string) in
+    let* stylesheets = Decode.required members__ "stylesheets" (Decode.list Decode.string) in
+    let* scripts = Decode.required members__ "scripts" (Decode.list Decode.string) in
+    Ok { locked; blocks; stylesheet_files; script_files; stylesheets; scripts }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("locked", (fun v -> `Bool v) value__.locked);
+           Some
+             ( "blocks",
+               (fun v -> `List (Stdlib.List.map Editorial_form_page_blocks_item.to_yojson v)) value__.blocks
+             );
+           Some
+             ( "stylesheetFiles",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.stylesheet_files );
+           Some ("scriptFiles", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.script_files);
+           Some ("stylesheets", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.stylesheets);
+           Some ("scripts", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.scripts);
+         ])
+end
+
+(** Editorial_form. *)
+module Editorial_form = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    version : int;  (** [version] *)
+    language : string;  (** [language] *)
+    language_name : string;  (** The language's international name, as the form's language line shows it. *)
+    initial_language : string;  (** [initialLanguage] *)
+    object_name : string;  (** [objectName] *)
+    class_identifier : string;  (** [classIdentifier] *)
+    class_name : string;  (** [className] *)
+    class_description : string;  (** [classDescription] *)
+    categories : Editorial_form_categories.t;
+        (** content.ini \[ClassAttributeSettings\]: the default category and the name of each category. *)
+    additional_templates : string list;
+        (** content.ini \[EditSettings\] AdditionalTemplates: the templates the form includes before its
+            fields. *)
+    form_token : string option;
+        (** The session's form token (ezxform_token), null without the form token extension. *)
+    redirect_after : string;
+        (** The session's LastAccessesURI: where the kernel goes after publish or discard. *)
+    fields : Editorial_form_field.t list;  (** [fields] *)
+    page : Editorial_form_page.t;  (** [page] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_form" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* language_name = Decode.required members__ "languageName" Decode.string in
+    let* initial_language = Decode.required members__ "initialLanguage" Decode.string in
+    let* object_name = Decode.required members__ "objectName" Decode.string in
+    let* class_identifier = Decode.required members__ "classIdentifier" Decode.string in
+    let* class_name = Decode.required members__ "className" Decode.string in
+    let* class_description = Decode.required members__ "classDescription" Decode.string in
+    let* categories = Decode.required members__ "categories" Editorial_form_categories.of_yojson in
+    let* additional_templates = Decode.required members__ "additionalTemplates" (Decode.list Decode.string) in
+    let* form_token = Decode.optional members__ "formToken" Decode.string in
+    let* redirect_after = Decode.required members__ "redirectAfter" Decode.string in
+    let* fields = Decode.required members__ "fields" (Decode.list Editorial_form_field.of_yojson) in
+    let* page = Decode.required members__ "page" Editorial_form_page.of_yojson in
+    Ok
+      {
+        object_id;
+        version;
+        language;
+        language_name;
+        initial_language;
+        object_name;
+        class_identifier;
+        class_name;
+        class_description;
+        categories;
+        additional_templates;
+        form_token;
+        redirect_after;
+        fields;
+        page;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("languageName", (fun v -> `String v) value__.language_name);
+           Some ("initialLanguage", (fun v -> `String v) value__.initial_language);
+           Some ("objectName", (fun v -> `String v) value__.object_name);
+           Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
+           Some ("className", (fun v -> `String v) value__.class_name);
+           Some ("classDescription", (fun v -> `String v) value__.class_description);
+           Some ("categories", Editorial_form_categories.to_yojson value__.categories);
+           Some
+             ( "additionalTemplates",
+               (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.additional_templates );
+           Some ("formToken", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.form_token);
+           Some ("redirectAfter", (fun v -> `String v) value__.redirect_after);
+           Some ("fields", (fun v -> `List (Stdlib.List.map Editorial_form_field.to_yojson v)) value__.fields);
+           Some ("page", Editorial_form_page.to_yojson value__.page);
+         ])
+end
+
+(** The values of Editorial_inbox_item_state. A value a newer installation sends and this client does not know
+    is [Other value]. *)
+module Editorial_inbox_item_state = struct
+  type t =
+    | Waiting  (** [waiting] *)
+    | Approved  (** [approved] *)
+    | Denied  (** [denied] *)
+    | Open  (** [open] *)
+    | Closed  (** [closed] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function
+    | "waiting" -> Waiting
+    | "approved" -> Approved
+    | "denied" -> Denied
+    | "open" -> Open
+    | "closed" -> Closed
+    | value -> Other value
+
+  let to_string = function
+    | Waiting -> "waiting"
+    | Approved -> "approved"
+    | Denied -> "denied"
+    | Open -> "open"
+    | Closed -> "closed"
+    | Other value -> value
+
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Editorial_inbox_item. *)
+module Editorial_inbox_item = struct
+  type t = {
+    id : int;  (** [id] *)
+    type_ : string;  (** [type] *)
+    type_name : string;  (** [typeName] *)
+    state : Editorial_inbox_item_state.t;  (** [state] *)
+    title : string;  (** [title] *)
+    object_id : int;  (** [objectId] *)
+    version : int;  (** [version] *)
+    author_id : int;  (** [authorId] *)
+    is_creator : bool;  (** [isCreator] *)
+    is_approver : bool;  (** [isApprover] *)
+    unread : bool;  (** [unread] *)
+    unread_messages : int;  (** [unreadMessages] *)
+    message_count : int;  (** [messageCount] *)
+    group_id : int;  (** [groupId] *)
+    created : string;  (** ISO 8601. *)
+    modified : string;  (** ISO 8601. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_inbox_item" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* type_ = Decode.required members__ "type" Decode.string in
+    let* type_name = Decode.required members__ "typeName" Decode.string in
+    let* state = Decode.required members__ "state" Editorial_inbox_item_state.of_yojson in
+    let* title = Decode.required members__ "title" Decode.string in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* author_id = Decode.required members__ "authorId" Decode.int in
+    let* is_creator = Decode.required members__ "isCreator" Decode.bool in
+    let* is_approver = Decode.required members__ "isApprover" Decode.bool in
+    let* unread = Decode.required members__ "unread" Decode.bool in
+    let* unread_messages = Decode.required members__ "unreadMessages" Decode.int in
+    let* message_count = Decode.required members__ "messageCount" Decode.int in
+    let* group_id = Decode.required members__ "groupId" Decode.int in
+    let* created = Decode.required members__ "created" Decode.string in
+    let* modified = Decode.required members__ "modified" Decode.string in
+    Ok
+      {
+        id;
+        type_;
+        type_name;
+        state;
+        title;
+        object_id;
+        version;
+        author_id;
+        is_creator;
+        is_approver;
+        unread;
+        unread_messages;
+        message_count;
+        group_id;
+        created;
+        modified;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("type", (fun v -> `String v) value__.type_);
+           Some ("typeName", (fun v -> `String v) value__.type_name);
+           Some ("state", Editorial_inbox_item_state.to_yojson value__.state);
+           Some ("title", (fun v -> `String v) value__.title);
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("authorId", (fun v -> `Int v) value__.author_id);
+           Some ("isCreator", (fun v -> `Bool v) value__.is_creator);
+           Some ("isApprover", (fun v -> `Bool v) value__.is_approver);
+           Some ("unread", (fun v -> `Bool v) value__.unread);
+           Some ("unreadMessages", (fun v -> `Int v) value__.unread_messages);
+           Some ("messageCount", (fun v -> `Int v) value__.message_count);
+           Some ("groupId", (fun v -> `Int v) value__.group_id);
+           Some ("created", (fun v -> `String v) value__.created);
+           Some ("modified", (fun v -> `String v) value__.modified);
+         ])
+end
+
+(** Editorial_inbox. *)
+module Editorial_inbox = struct
+  type t = {
+    items : Editorial_inbox_item.t list;  (** [items] *)
+    total : int;  (** [total] *)
+    offset : int;  (** [offset] *)
+    limit : int;  (** [limit] *)
+    waiting : int;  (** [waiting] *)
+    waiting_for_me : int;  (** [waitingForMe] *)
+    unread_items : int;  (** [unreadItems] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_inbox" input__ in
+    let* items = Decode.required members__ "items" (Decode.list Editorial_inbox_item.of_yojson) in
+    let* total = Decode.required members__ "total" Decode.int in
+    let* offset = Decode.required members__ "offset" Decode.int in
+    let* limit = Decode.required members__ "limit" Decode.int in
+    let* waiting = Decode.required members__ "waiting" Decode.int in
+    let* waiting_for_me = Decode.required members__ "waitingForMe" Decode.int in
+    let* unread_items = Decode.required members__ "unreadItems" Decode.int in
+    Ok { items; total; offset; limit; waiting; waiting_for_me; unread_items }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_inbox_item.to_yojson v)) value__.items);
+           Some ("total", (fun v -> `Int v) value__.total);
+           Some ("offset", (fun v -> `Int v) value__.offset);
+           Some ("limit", (fun v -> `Int v) value__.limit);
+           Some ("waiting", (fun v -> `Int v) value__.waiting);
+           Some ("waitingForMe", (fun v -> `Int v) value__.waiting_for_me);
+           Some ("unreadItems", (fun v -> `Int v) value__.unread_items);
+         ])
+end
+
+(** Editorial_lock. *)
+module Editorial_lock = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    language : string;  (** [language] *)
+    held : bool;  (** Somebody holds the object in the language now. *)
+    user_id : int option;  (** The holder. *)
+    user_name : string option;  (** [userName] *)
+    acquired : string option;  (** ISO 8601. *)
+    expires : string option;  (** ISO 8601: the lock ends then unless it is extended. *)
+    mine : bool;  (** [mine] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_lock" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* held = Decode.required members__ "held" Decode.bool in
+    let* user_id = Decode.optional members__ "userId" Decode.int in
+    let* user_name = Decode.optional members__ "userName" Decode.string in
+    let* acquired = Decode.optional members__ "acquired" Decode.string in
+    let* expires = Decode.optional members__ "expires" Decode.string in
+    let* mine = Decode.required members__ "mine" Decode.bool in
+    Ok { object_id; language; held; user_id; user_name; acquired; expires; mine }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("held", (fun v -> `Bool v) value__.held);
+           Some ("userId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.user_id);
+           Some ("userName", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.user_name);
+           Some ("acquired", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.acquired);
+           Some ("expires", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.expires);
+           Some ("mine", (fun v -> `Bool v) value__.mine);
+         ])
+end
+
+(** The values of Editorial_my_draft_status. A value a newer installation sends and this client does not know
+    is [Other value]. *)
+module Editorial_my_draft_status = struct
+  type t =
+    | Draft  (** [draft] *)
+    | Published  (** [published] *)
+    | Pending  (** [pending] *)
+    | Archived  (** [archived] *)
+    | Rejected  (** [rejected] *)
+    | Internal_draft  (** [internal_draft] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function
+    | "draft" -> Draft
+    | "published" -> Published
+    | "pending" -> Pending
+    | "archived" -> Archived
+    | "rejected" -> Rejected
+    | "internal_draft" -> Internal_draft
+    | value -> Other value
+
+  let to_string = function
+    | Draft -> "draft"
+    | Published -> "published"
+    | Pending -> "pending"
+    | Archived -> "archived"
+    | Rejected -> "rejected"
+    | Internal_draft -> "internal_draft"
+    | Other value -> value
+
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Editorial_my_draft. *)
+module Editorial_my_draft = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    version : int;  (** [version] *)
+    status : Editorial_my_draft_status.t;  (** [status] *)
+    creator_id : int;  (** [creatorId] *)
+    mine : bool;  (** [mine] *)
+    created : string;  (** ISO 8601. *)
+    modified : string;  (** ISO 8601. *)
+    initial_language : string;  (** [initialLanguage] *)
+    languages : string list;  (** [languages] *)
+    language : string;  (** [language] *)
+    name : string;  (** [name] *)
+    class_identifier : string;  (** [classIdentifier] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_my_draft" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* status = Decode.required members__ "status" Editorial_my_draft_status.of_yojson in
+    let* creator_id = Decode.required members__ "creatorId" Decode.int in
+    let* mine = Decode.required members__ "mine" Decode.bool in
+    let* created = Decode.required members__ "created" Decode.string in
+    let* modified = Decode.required members__ "modified" Decode.string in
+    let* initial_language = Decode.required members__ "initialLanguage" Decode.string in
+    let* languages = Decode.required members__ "languages" (Decode.list Decode.string) in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* class_identifier = Decode.required members__ "classIdentifier" Decode.string in
+    Ok
+      {
+        object_id;
+        version;
+        status;
+        creator_id;
+        mine;
+        created;
+        modified;
+        initial_language;
+        languages;
+        language;
+        name;
+        class_identifier;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("status", Editorial_my_draft_status.to_yojson value__.status);
+           Some ("creatorId", (fun v -> `Int v) value__.creator_id);
+           Some ("mine", (fun v -> `Bool v) value__.mine);
+           Some ("created", (fun v -> `String v) value__.created);
+           Some ("modified", (fun v -> `String v) value__.modified);
+           Some ("initialLanguage", (fun v -> `String v) value__.initial_language);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
+         ])
+end
+
+(** Editorial_my_draft_page. *)
+module Editorial_my_draft_page = struct
+  type t = {
+    items : Editorial_my_draft.t list;  (** [items] *)
+    total : int;  (** [total] *)
+    offset : int;  (** [offset] *)
+    limit : int;  (** [limit] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_my_draft_page" input__ in
+    let* items = Decode.required members__ "items" (Decode.list Editorial_my_draft.of_yojson) in
+    let* total = Decode.required members__ "total" Decode.int in
+    let* offset = Decode.required members__ "offset" Decode.int in
+    let* limit = Decode.required members__ "limit" Decode.int in
+    Ok { items; total; offset; limit }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_my_draft.to_yojson v)) value__.items);
+           Some ("total", (fun v -> `Int v) value__.total);
+           Some ("offset", (fun v -> `Int v) value__.offset);
+           Some ("limit", (fun v -> `Int v) value__.limit);
+         ])
+end
+
+(** Editorial_preview_token. *)
+module Editorial_preview_token = struct
+  type t = {
+    token : string;  (** [token] *)
+    expires : string;  (** ISO 8601. *)
+    content_id : int;  (** [contentId] *)
+    version : int;  (** [version] *)
+    language : string;  (** [language] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_preview_token" input__ in
+    let* token = Decode.required members__ "token" Decode.string in
+    let* expires = Decode.required members__ "expires" Decode.string in
+    let* content_id = Decode.required members__ "contentId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* language = Decode.required members__ "language" Decode.string in
+    Ok { token; expires; content_id; version; language }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("token", (fun v -> `String v) value__.token);
+           Some ("expires", (fun v -> `String v) value__.expires);
+           Some ("contentId", (fun v -> `Int v) value__.content_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("language", (fun v -> `String v) value__.language);
+         ])
+end
+
+(** Publish at: the date of the newest draft, which a wait-until-date event waits for. *)
+module Editorial_schedule_publish = struct
+  type t = {
+    available : bool;  (** [available] *)
+    field : string option;  (** [field] *)
+    precision : string option;  (** date or datetime. *)
+    why : string option;  (** Why not: no_wait_event, no_hide_setting. *)
+    at : string option;  (** The date the field carries (ISO 8601). *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_schedule_publish" input__ in
+    let* available = Decode.required members__ "available" Decode.bool in
+    let* field = Decode.optional members__ "field" Decode.string in
+    let* precision = Decode.optional members__ "precision" Decode.string in
+    let* why = Decode.optional members__ "why" Decode.string in
+    let* at = Decode.optional members__ "at" Decode.string in
+    Ok { available; field; precision; why; at }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("available", (fun v -> `Bool v) value__.available);
+           Some ("field", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.field);
+           Some ("precision", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.precision);
+           Some ("why", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.why);
+           Some ("at", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.at);
+         ])
+end
+
+(** Take down at: the date of the published version, which the hide cronjob reads. *)
+module Editorial_schedule_take_down = struct
+  type t = {
+    available : bool;  (** [available] *)
+    field : string option;  (** [field] *)
+    precision : string option;  (** date or datetime. *)
+    why : string option;  (** Why not: no_wait_event, no_hide_setting. *)
+    at : string option;  (** The date the field carries (ISO 8601). *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_schedule_take_down" input__ in
+    let* available = Decode.required members__ "available" Decode.bool in
+    let* field = Decode.optional members__ "field" Decode.string in
+    let* precision = Decode.optional members__ "precision" Decode.string in
+    let* why = Decode.optional members__ "why" Decode.string in
+    let* at = Decode.optional members__ "at" Decode.string in
+    Ok { available; field; precision; why; at }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("available", (fun v -> `Bool v) value__.available);
+           Some ("field", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.field);
+           Some ("precision", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.precision);
+           Some ("why", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.why);
+           Some ("at", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.at);
+         ])
+end
+
+(** Editorial_schedule. *)
+module Editorial_schedule = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    publish : Editorial_schedule_publish.t;
+        (** Publish at: the date of the newest draft, which a wait-until-date event waits for. *)
+    take_down : Editorial_schedule_take_down.t;
+        (** Take down at: the date of the published version, which the hide cronjob reads. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_schedule" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* publish = Decode.required members__ "publish" Editorial_schedule_publish.of_yojson in
+    let* take_down = Decode.required members__ "takeDown" Editorial_schedule_take_down.of_yojson in
+    Ok { object_id; publish; take_down }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("publish", Editorial_schedule_publish.to_yojson value__.publish);
+           Some ("takeDown", Editorial_schedule_take_down.to_yojson value__.take_down);
+         ])
+end
+
+(** draft: not published (publish false); pending: waiting for the date or an approval. A value a newer
+    installation sends and this client does not know is [Other value]. *)
+module Editorial_schedule_result_status = struct
+  type t =
+    | Draft  (** [draft] *)
+    | Published  (** [published] *)
+    | Pending  (** [pending] *)
+    | Cancelled  (** [cancelled] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function
+    | "draft" -> Draft
+    | "published" -> Published
+    | "pending" -> Pending
+    | "cancelled" -> Cancelled
+    | value -> Other value
+
+  let to_string = function
+    | Draft -> "draft"
+    | Published -> "published"
+    | Pending -> "pending"
+    | Cancelled -> "cancelled"
+    | Other value -> value
+
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Editorial_schedule_result. *)
+module Editorial_schedule_result = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    version : int;  (** [version] *)
+    publish_at : string option;  (** The publish date the draft carries now (ISO 8601). *)
+    take_down_at : string option;  (** The take-down date the draft carries now. *)
+    deferred : bool;  (** Publishing waits for the publish date. *)
+    status : Editorial_schedule_result_status.t;
+        (** draft: not published (publish false); pending: waiting for the date or an approval. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_schedule_result" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* publish_at = Decode.optional members__ "publishAt" Decode.string in
+    let* take_down_at = Decode.optional members__ "takeDownAt" Decode.string in
+    let* deferred = Decode.required members__ "deferred" Decode.bool in
+    let* status = Decode.required members__ "status" Editorial_schedule_result_status.of_yojson in
+    Ok { object_id; version; publish_at; take_down_at; deferred; status }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("publishAt", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.publish_at);
+           Some
+             ("takeDownAt", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.take_down_at);
+           Some ("deferred", (fun v -> `Bool v) value__.deferred);
+           Some ("status", Editorial_schedule_result_status.to_yojson value__.status);
+         ])
+end
+
+(** The values of Editorial_version_status. A value a newer installation sends and this client does not know
+    is [Other value]. *)
+module Editorial_version_status = struct
+  type t =
+    | Draft  (** [draft] *)
+    | Published  (** [published] *)
+    | Pending  (** [pending] *)
+    | Archived  (** [archived] *)
+    | Rejected  (** [rejected] *)
+    | Internal_draft  (** [internal_draft] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function
+    | "draft" -> Draft
+    | "published" -> Published
+    | "pending" -> Pending
+    | "archived" -> Archived
+    | "rejected" -> Rejected
+    | "internal_draft" -> Internal_draft
+    | value -> Other value
+
+  let to_string = function
+    | Draft -> "draft"
+    | Published -> "published"
+    | Pending -> "pending"
+    | Archived -> "archived"
+    | Rejected -> "rejected"
+    | Internal_draft -> "internal_draft"
+    | Other value -> value
+
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Editorial_version. *)
+module Editorial_version = struct
+  type t = {
+    object_id : int;  (** [objectId] *)
+    version : int;  (** [version] *)
+    status : Editorial_version_status.t;  (** [status] *)
+    creator_id : int;  (** [creatorId] *)
+    mine : bool;  (** [mine] *)
+    created : string;  (** ISO 8601. *)
+    modified : string;  (** ISO 8601. *)
+    initial_language : string;  (** [initialLanguage] *)
+    languages : string list;  (** [languages] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_version" input__ in
+    let* object_id = Decode.required members__ "objectId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* status = Decode.required members__ "status" Editorial_version_status.of_yojson in
+    let* creator_id = Decode.required members__ "creatorId" Decode.int in
+    let* mine = Decode.required members__ "mine" Decode.bool in
+    let* created = Decode.required members__ "created" Decode.string in
+    let* modified = Decode.required members__ "modified" Decode.string in
+    let* initial_language = Decode.required members__ "initialLanguage" Decode.string in
+    let* languages = Decode.required members__ "languages" (Decode.list Decode.string) in
+    Ok { object_id; version; status; creator_id; mine; created; modified; initial_language; languages }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("objectId", (fun v -> `Int v) value__.object_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("status", Editorial_version_status.to_yojson value__.status);
+           Some ("creatorId", (fun v -> `Int v) value__.creator_id);
+           Some ("mine", (fun v -> `Bool v) value__.mine);
+           Some ("created", (fun v -> `String v) value__.created);
+           Some ("modified", (fun v -> `String v) value__.modified);
+           Some ("initialLanguage", (fun v -> `String v) value__.initial_language);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
+         ])
+end
+
+(** Editorial_version_page. *)
+module Editorial_version_page = struct
+  type t = {
+    items : Editorial_version.t list;  (** [items] *)
+    total : int;  (** [total] *)
+    offset : int;  (** [offset] *)
+    limit : int;  (** [limit] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_version_page" input__ in
+    let* items = Decode.required members__ "items" (Decode.list Editorial_version.of_yojson) in
+    let* total = Decode.required members__ "total" Decode.int in
+    let* offset = Decode.required members__ "offset" Decode.int in
+    let* limit = Decode.required members__ "limit" Decode.int in
+    Ok { items; total; offset; limit }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("items", (fun v -> `List (Stdlib.List.map Editorial_version.to_yojson v)) value__.items);
+           Some ("total", (fun v -> `Int v) value__.total);
+           Some ("offset", (fun v -> `Int v) value__.offset);
+           Some ("limit", (fun v -> `Int v) value__.limit);
+         ])
 end
 
 (** internal or external. A value a newer installation sends and this client does not know is [Other value].
@@ -328,6 +1985,7 @@ module Enhanced_link_type = struct
   let of_string = function "internal" -> Internal | "external" -> External | value -> Other value
   let to_string = function Internal -> "internal" | External -> "external" | Other value -> value
   let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
 end
 
 (** An enhanced link field (ngenhancedlink): a link to content of the site or to an address outside it. *)
@@ -356,6 +2014,21 @@ module Enhanced_link = struct
     let* reference = Decode.optional members__ "reference" Decode.string in
     let* content = Decode.optional members__ "content" Content_reference.of_yojson in
     Ok { type_; url; label; target; suffix; rel; reference; content }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("type", (function None -> `Null | Some v -> Enhanced_link_type.to_yojson v) value__.type_);
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("label", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.label);
+           Some ("target", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.target);
+           Some ("suffix", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.suffix);
+           Some ("rel", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.rel);
+           Some ("reference", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.reference);
+           Some
+             ("content", (function None -> `Null | Some v -> Content_reference.to_yojson v) value__.content);
+         ])
 end
 
 (** A chosen value of an enumeration field (ezenum). *)
@@ -367,6 +2040,14 @@ module Enum_value = struct
     let* element = Decode.optional members__ "element" Decode.string in
     let* value = Decode.optional members__ "value" Decode.string in
     Ok { element; value }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("element", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.element);
+           Some ("value", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.value);
+         ])
 end
 
 (** A map location field (ezgmaplocation). *)
@@ -383,6 +2064,15 @@ module Geo_location = struct
     let* longitude = Decode.optional members__ "longitude" Decode.float in
     let* address = Decode.optional members__ "address" Decode.string in
     Ok { latitude; longitude; address }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("latitude", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.latitude);
+           Some ("longitude", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.longitude);
+           Some ("address", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.address);
+         ])
 end
 
 (** A focal point in whole percent from the left and from the top. *)
@@ -394,6 +2084,11 @@ module Image_focal_point = struct
     let* x = Decode.required members__ "x" Decode.int in
     let* y = Decode.required members__ "y" Decode.int in
     Ok { x; y }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("x", (fun v -> `Int v) value__.x); Some ("y", (fun v -> `Int v) value__.y) ])
 end
 
 (** An image in one alias of image.ini. *)
@@ -414,6 +2109,17 @@ module Image_variation = struct
     let* height = Decode.optional members__ "height" Decode.int in
     let* mime_type = Decode.optional members__ "mimeType" Decode.string in
     Ok { alias; url; width; height; mime_type }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("alias", (fun v -> `String v) value__.alias);
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("width", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.width);
+           Some ("height", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.height);
+           Some ("mimeType", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.mime_type);
+         ])
 end
 
 (** An image field: the original and the aliases asked for (imageAliases). *)
@@ -439,6 +2145,22 @@ module Image = struct
     let* focal_point = Decode.optional members__ "focalPoint" Image_focal_point.of_yojson in
     let* variations = Decode.required members__ "variations" (Decode.list Image_variation.of_yojson) in
     Ok { alt; url; width; height; mime_type; focal_point; variations }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("alt", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.alt);
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("width", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.width);
+           Some ("height", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.height);
+           Some ("mimeType", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.mime_type);
+           Some
+             ( "focalPoint",
+               (function None -> `Null | Some v -> Image_focal_point.to_yojson v) value__.focal_point );
+           Some
+             ("variations", (fun v -> `List (Stdlib.List.map Image_variation.to_yojson v)) value__.variations);
+         ])
 end
 
 (** A URL field. *)
@@ -450,6 +2172,14 @@ module Link = struct
     let* url = Decode.optional members__ "url" Decode.string in
     let* text = Decode.optional members__ "text" Decode.string in
     Ok { url; text }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("text", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.text);
+         ])
 end
 
 (** A matrix field: its column names and its rows. *)
@@ -463,6 +2193,473 @@ module Matrix = struct
       Decode.required members__ "rows" (Decode.list (Decode.list (Decode.nullable Decode.string)))
     in
     Ok { columns; rows }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("columns", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.columns);
+           Some
+             ( "rows",
+               (fun v ->
+                 `List
+                   (Stdlib.List.map
+                      (fun v ->
+                        `List
+                          (Stdlib.List.map (function None -> `Null | Some v -> (fun v -> `String v) v) v))
+                      v))
+                 value__.rows );
+         ])
+end
+
+(** Media_alias. *)
+module Media_alias = struct
+  type t = {
+    name : string;  (** [name] *)
+    max_width : int option;  (** From the geometry filter; null when the alias has none. *)
+    max_height : int option;  (** [maxHeight] *)
+    filters : string list;  (** [filters] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_alias" input__ in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* max_width = Decode.optional members__ "maxWidth" Decode.int in
+    let* max_height = Decode.optional members__ "maxHeight" Decode.int in
+    let* filters = Decode.required members__ "filters" (Decode.list Decode.string) in
+    Ok { name; max_width; max_height; filters }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("maxWidth", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.max_width);
+           Some ("maxHeight", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.max_height);
+           Some ("filters", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.filters);
+         ])
+end
+
+(** The values of Media_aliases_generation. A value a newer installation sends and this client does not know
+    is [Other value]. *)
+module Media_aliases_generation = struct
+  type t =
+    | Render  (** [render] *)
+    | On_demand  (** [on-demand] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function "render" -> Render | "on-demand" -> On_demand | value -> Other value
+  let to_string = function Render -> "render" | On_demand -> "on-demand" | Other value -> value
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** The values of Media_aliases_formats_item. A value a newer installation sends and this client does not know
+    is [Other value]. *)
+module Media_aliases_formats_item = struct
+  type t =
+    | Webp  (** [webp] *)
+    | Avif  (** [avif] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function "webp" -> Webp | "avif" -> Avif | value -> Other value
+  let to_string = function Webp -> "webp" | Avif -> "avif" | Other value -> value
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Media_aliases. *)
+module Media_aliases = struct
+  type t = {
+    generation : Media_aliases_generation.t;  (** [generation] *)
+    negotiate : bool;  (** WebP/AVIF are answered on the same address by Accept. *)
+    formats : Media_aliases_formats_item.t list;  (** The formats the server can write here. *)
+    aliases : Media_alias.t list;  (** [aliases] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_aliases" input__ in
+    let* generation = Decode.required members__ "generation" Media_aliases_generation.of_yojson in
+    let* negotiate = Decode.required members__ "negotiate" Decode.bool in
+    let* formats = Decode.required members__ "formats" (Decode.list Media_aliases_formats_item.of_yojson) in
+    let* aliases = Decode.required members__ "aliases" (Decode.list Media_alias.of_yojson) in
+    Ok { generation; negotiate; formats; aliases }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("generation", Media_aliases_generation.to_yojson value__.generation);
+           Some ("negotiate", (fun v -> `Bool v) value__.negotiate);
+           Some
+             ( "formats",
+               (fun v -> `List (Stdlib.List.map Media_aliases_formats_item.to_yojson v)) value__.formats );
+           Some ("aliases", (fun v -> `List (Stdlib.List.map Media_alias.to_yojson v)) value__.aliases);
+         ])
+end
+
+(** Media_crop. *)
+module Media_crop = struct
+  type t = {
+    x : float;  (** [x] *)
+    y : float;  (** [y] *)
+    width : float;  (** [width] *)
+    height : float;  (** [height] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_crop" input__ in
+    let* x = Decode.required members__ "x" Decode.float in
+    let* y = Decode.required members__ "y" Decode.float in
+    let* width = Decode.required members__ "width" Decode.float in
+    let* height = Decode.required members__ "height" Decode.float in
+    Ok { x; y; width; height }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("x", (fun v -> `Float v) value__.x);
+           Some ("y", (fun v -> `Float v) value__.y);
+           Some ("width", (fun v -> `Float v) value__.width);
+           Some ("height", (fun v -> `Float v) value__.height);
+         ])
+end
+
+(** Media_exif_entry. *)
+module Media_exif_entry = struct
+  type t = { tag : string;  (** [tag] *) value : string  (** [value] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_exif_entry" input__ in
+    let* tag = Decode.required members__ "tag" Decode.string in
+    let* value = Decode.required members__ "value" Decode.string in
+    Ok { tag; value }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("tag", (fun v -> `String v) value__.tag); Some ("value", (fun v -> `String v) value__.value);
+         ])
+end
+
+(** Fractions of the original, from the top left. *)
+module Media_focal_point = struct
+  type t = { x : float;  (** [x] *) y : float  (** [y] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_focal_point" input__ in
+    let* x = Decode.required members__ "x" Decode.float in
+    let* y = Decode.required members__ "y" Decode.float in
+    Ok { x; y }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("x", (fun v -> `Float v) value__.x); Some ("y", (fun v -> `Float v) value__.y) ])
+end
+
+(** Media_focal_point_result. *)
+module Media_focal_point_result = struct
+  type t = {
+    content_id : int;  (** [contentId] *)
+    attribute : string;  (** [attribute] *)
+    version : int;  (** [version] *)
+    focal_point : Media_focal_point.t option;  (** [focalPoint] *)
+    crop : Media_crop.t option;  (** [crop] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_focal_point_result" input__ in
+    let* content_id = Decode.required members__ "contentId" Decode.int in
+    let* attribute = Decode.required members__ "attribute" Decode.string in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* focal_point = Decode.optional members__ "focalPoint" Media_focal_point.of_yojson in
+    let* crop = Decode.optional members__ "crop" Media_crop.of_yojson in
+    Ok { content_id; attribute; version; focal_point; crop }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("contentId", (fun v -> `Int v) value__.content_id);
+           Some ("attribute", (fun v -> `String v) value__.attribute);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some
+             ( "focalPoint",
+               (function None -> `Null | Some v -> Media_focal_point.to_yojson v) value__.focal_point );
+           Some ("crop", (function None -> `Null | Some v -> Media_crop.to_yojson v) value__.crop);
+         ])
+end
+
+(** Media_variation. *)
+module Media_variation = struct
+  type t = {
+    alias : string;  (** [alias] *)
+    url : string;  (** [url] *)
+    width : int option;  (** [width] *)
+    height : int option;  (** [height] *)
+    mime_type : string option;  (** [mimeType] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_variation" input__ in
+    let* alias = Decode.required members__ "alias" Decode.string in
+    let* url = Decode.required members__ "url" Decode.string in
+    let* width = Decode.optional members__ "width" Decode.int in
+    let* height = Decode.optional members__ "height" Decode.int in
+    let* mime_type = Decode.optional members__ "mimeType" Decode.string in
+    Ok { alias; url; width; height; mime_type }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("alias", (fun v -> `String v) value__.alias);
+           Some ("url", (fun v -> `String v) value__.url);
+           Some ("width", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.width);
+           Some ("height", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.height);
+           Some ("mimeType", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.mime_type);
+         ])
+end
+
+(** Media_image. *)
+module Media_image = struct
+  type t = {
+    content_id : int;  (** [contentId] *)
+    attribute : string;  (** [attribute] *)
+    alternative_text : string;  (** [alternativeText] *)
+    original : Media_variation.t option;  (** [original] *)
+    variations : Media_variation.t list;  (** [variations] *)
+    srcset : string;  (** The variations as an HTML srcset with width descriptors, narrowest first. *)
+    focal_point : Media_focal_point.t option;  (** [focalPoint] *)
+    crop : Media_crop.t option;  (** [crop] *)
+    formats : string list;  (** Formats negotiated on these addresses (Accept). *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_image" input__ in
+    let* content_id = Decode.required members__ "contentId" Decode.int in
+    let* attribute = Decode.required members__ "attribute" Decode.string in
+    let* alternative_text = Decode.required members__ "alternativeText" Decode.string in
+    let* original = Decode.optional members__ "original" Media_variation.of_yojson in
+    let* variations = Decode.required members__ "variations" (Decode.list Media_variation.of_yojson) in
+    let* srcset = Decode.required members__ "srcset" Decode.string in
+    let* focal_point = Decode.optional members__ "focalPoint" Media_focal_point.of_yojson in
+    let* crop = Decode.optional members__ "crop" Media_crop.of_yojson in
+    let* formats = Decode.required members__ "formats" (Decode.list Decode.string) in
+    Ok { content_id; attribute; alternative_text; original; variations; srcset; focal_point; crop; formats }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("contentId", (fun v -> `Int v) value__.content_id);
+           Some ("attribute", (fun v -> `String v) value__.attribute);
+           Some ("alternativeText", (fun v -> `String v) value__.alternative_text);
+           Some
+             ("original", (function None -> `Null | Some v -> Media_variation.to_yojson v) value__.original);
+           Some
+             ("variations", (fun v -> `List (Stdlib.List.map Media_variation.to_yojson v)) value__.variations);
+           Some ("srcset", (fun v -> `String v) value__.srcset);
+           Some
+             ( "focalPoint",
+               (function None -> `Null | Some v -> Media_focal_point.to_yojson v) value__.focal_point );
+           Some ("crop", (function None -> `Null | Some v -> Media_crop.to_yojson v) value__.crop);
+           Some ("formats", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.formats);
+         ])
+end
+
+(** Media_metadata. *)
+module Media_metadata = struct
+  type t = {
+    content_id : int;  (** [contentId] *)
+    attribute : string;  (** [attribute] *)
+    datatype : string;  (** [datatype] *)
+    file_name : string option;  (** [fileName] *)
+    mime_type : string option;  (** [mimeType] *)
+    size : int option;  (** Bytes. *)
+    width : int option;  (** [width] *)
+    height : int option;  (** [height] *)
+    page_count : int option;  (** Pages of a PDF; null otherwise or when unknown. *)
+    exif : Media_exif_entry.t list;
+        (** A fixed subset of EXIF (camera, exposure, date); never a position or serial number. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_metadata" input__ in
+    let* content_id = Decode.required members__ "contentId" Decode.int in
+    let* attribute = Decode.required members__ "attribute" Decode.string in
+    let* datatype = Decode.required members__ "datatype" Decode.string in
+    let* file_name = Decode.optional members__ "fileName" Decode.string in
+    let* mime_type = Decode.optional members__ "mimeType" Decode.string in
+    let* size = Decode.optional members__ "size" Decode.int in
+    let* width = Decode.optional members__ "width" Decode.int in
+    let* height = Decode.optional members__ "height" Decode.int in
+    let* page_count = Decode.optional members__ "pageCount" Decode.int in
+    let* exif = Decode.required members__ "exif" (Decode.list Media_exif_entry.of_yojson) in
+    Ok { content_id; attribute; datatype; file_name; mime_type; size; width; height; page_count; exif }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("contentId", (fun v -> `Int v) value__.content_id);
+           Some ("attribute", (fun v -> `String v) value__.attribute);
+           Some ("datatype", (fun v -> `String v) value__.datatype);
+           Some ("fileName", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.file_name);
+           Some ("mimeType", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.mime_type);
+           Some ("size", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.size);
+           Some ("width", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.width);
+           Some ("height", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.height);
+           Some ("pageCount", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.page_count);
+           Some ("exif", (fun v -> `List (Stdlib.List.map Media_exif_entry.to_yojson v)) value__.exif);
+         ])
+end
+
+(** The values of Media_upload_state. A value a newer installation sends and this client does not know is
+    [Other value]. *)
+module Media_upload_state = struct
+  type t =
+    | Signed  (** [signed] *)
+    | Received  (** [received] *)
+    | Refused  (** [refused] *)
+    | Committed  (** [committed] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function
+    | "signed" -> Signed
+    | "received" -> Received
+    | "refused" -> Refused
+    | "committed" -> Committed
+    | value -> Other value
+
+  let to_string = function
+    | Signed -> "signed"
+    | Received -> "received"
+    | Refused -> "refused"
+    | Committed -> "committed"
+    | Other value -> value
+
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Media_upload. *)
+module Media_upload = struct
+  type t = {
+    upload_id : string;  (** [uploadId] *)
+    state : Media_upload_state.t;  (** [state] *)
+    content_id : int;  (** [contentId] *)
+    version : int;  (** [version] *)
+    attribute : string;  (** [attribute] *)
+    language : string;  (** [language] *)
+    name : string;  (** The file name, without a path. *)
+    type_ : string;  (** The MIME type the client named. *)
+    size : int;  (** The most bytes the upload was signed for. *)
+    bytes : int option;  (** The bytes received; null before. *)
+    sha256 : string option;  (** [sha256] *)
+    reason : string option;  (** Why the file was refused (UploadCheckList\[\], MaxUploadSize). *)
+    expires : string;  (** [expires] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_upload" input__ in
+    let* upload_id = Decode.required members__ "uploadId" Decode.string in
+    let* state = Decode.required members__ "state" Media_upload_state.of_yojson in
+    let* content_id = Decode.required members__ "contentId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* attribute = Decode.required members__ "attribute" Decode.string in
+    let* language = Decode.required members__ "language" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* type_ = Decode.required members__ "type" Decode.string in
+    let* size = Decode.required members__ "size" Decode.int in
+    let* bytes = Decode.optional members__ "bytes" Decode.int in
+    let* sha256 = Decode.optional members__ "sha256" Decode.string in
+    let* reason = Decode.optional members__ "reason" Decode.string in
+    let* expires = Decode.required members__ "expires" Decode.string in
+    Ok
+      {
+        upload_id;
+        state;
+        content_id;
+        version;
+        attribute;
+        language;
+        name;
+        type_;
+        size;
+        bytes;
+        sha256;
+        reason;
+        expires;
+      }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("uploadId", (fun v -> `String v) value__.upload_id);
+           Some ("state", Media_upload_state.to_yojson value__.state);
+           Some ("contentId", (fun v -> `Int v) value__.content_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("attribute", (fun v -> `String v) value__.attribute);
+           Some ("language", (fun v -> `String v) value__.language);
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("type", (fun v -> `String v) value__.type_);
+           Some ("size", (fun v -> `Int v) value__.size);
+           Some ("bytes", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.bytes);
+           Some ("sha256", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.sha256);
+           Some ("reason", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.reason);
+           Some ("expires", (fun v -> `String v) value__.expires);
+         ])
+end
+
+(** The values of Media_upload_signed_method. A value a newer installation sends and this client does not know
+    is [Other value]. *)
+module Media_upload_signed_method = struct
+  type t = Put  (** [PUT] *) | Other of string  (** A value this client does not know. *)
+
+  let of_string = function "PUT" -> Put | value -> Other value
+  let to_string = function Put -> "PUT" | Other value -> value
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** Media_upload_signed. *)
+module Media_upload_signed = struct
+  type t = {
+    upload : Media_upload.t;  (** [upload] *)
+    url : string;
+        (** Send the file as the body of a PUT to this address, without a key, before upload.expires. *)
+    method_ : Media_upload_signed_method.t;  (** [method] *)
+    headers : (string * string) list;  (** The headers to send with the file. *)
+    max_bytes : int;  (** The most bytes the address takes. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_upload_signed" input__ in
+    let* upload = Decode.required members__ "upload" Media_upload.of_yojson in
+    let* url = Decode.required members__ "url" Decode.string in
+    let* method_ = Decode.required members__ "method" Media_upload_signed_method.of_yojson in
+    let* headers = Decode.required members__ "headers" (Decode.map Decode.string) in
+    let* max_bytes = Decode.required members__ "maxBytes" Decode.int in
+    Ok { upload; url; method_; headers; max_bytes }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("upload", Media_upload.to_yojson value__.upload);
+           Some ("url", (fun v -> `String v) value__.url);
+           Some ("method", Media_upload_signed_method.to_yojson value__.method_);
+           Some
+             ( "headers",
+               (fun v -> `Assoc (Stdlib.List.map (fun (k, x) -> (k, (fun v -> `String v) x)) v))
+                 value__.headers );
+           Some ("maxBytes", (fun v -> `Int v) value__.max_bytes);
+         ])
 end
 
 (** A meta data field (xrowmetadata): what search engines and sitemaps read. *)
@@ -487,6 +2684,139 @@ module Metadata = struct
     let* sitemap_use = Decode.optional members__ "sitemapUse" Decode.bool in
     let* canonical_url = Decode.optional members__ "canonicalUrl" Decode.string in
     Ok { title; description; keywords; priority; change; sitemap_use; canonical_url }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("title", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.title);
+           Some
+             ("description", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.description);
+           Some ("keywords", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.keywords);
+           Some ("priority", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.priority);
+           Some ("change", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.change);
+           Some ("sitemapUse", (function None -> `Null | Some v -> (fun v -> `Bool v) v) value__.sitemap_use);
+           Some
+             ( "canonicalUrl",
+               (function None -> `Null | Some v -> (fun v -> `String v) v) value__.canonical_url );
+         ])
+end
+
+(** The values of Operation_problem_code. A value a newer installation sends and this client does not know is
+    [Other value]. *)
+module Operation_problem_code = struct
+  type t =
+    | Bad_request  (** [bad_request] *)
+    | Closed  (** [closed] *)
+    | Conflict  (** [conflict] *)
+    | Contract_violation  (** [contract_violation] *)
+    | Disabled  (** [disabled] *)
+    | Forbidden  (** [forbidden] *)
+    | Insufficient_scope  (** [insufficient_scope] *)
+    | Internal  (** [internal] *)
+    | Invalid  (** [invalid] *)
+    | Last_language  (** [last_language] *)
+    | Locked  (** [locked] *)
+    | Main_language  (** [main_language] *)
+    | No_messages  (** [no_messages] *)
+    | Not_a_draft  (** [not_a_draft] *)
+    | Not_acceptable  (** [not_acceptable] *)
+    | Not_found  (** [not_found] *)
+    | Rate_limited  (** [rate_limited] *)
+    | Too_long  (** [too_long] *)
+    | Unauthorized  (** [unauthorized] *)
+    | Unavailable  (** [unavailable] *)
+    | Other of string  (** A value this client does not know. *)
+
+  let of_string = function
+    | "bad_request" -> Bad_request
+    | "closed" -> Closed
+    | "conflict" -> Conflict
+    | "contract_violation" -> Contract_violation
+    | "disabled" -> Disabled
+    | "forbidden" -> Forbidden
+    | "insufficient_scope" -> Insufficient_scope
+    | "internal" -> Internal
+    | "invalid" -> Invalid
+    | "last_language" -> Last_language
+    | "locked" -> Locked
+    | "main_language" -> Main_language
+    | "no_messages" -> No_messages
+    | "not_a_draft" -> Not_a_draft
+    | "not_acceptable" -> Not_acceptable
+    | "not_found" -> Not_found
+    | "rate_limited" -> Rate_limited
+    | "too_long" -> Too_long
+    | "unauthorized" -> Unauthorized
+    | "unavailable" -> Unavailable
+    | value -> Other value
+
+  let to_string = function
+    | Bad_request -> "bad_request"
+    | Closed -> "closed"
+    | Conflict -> "conflict"
+    | Contract_violation -> "contract_violation"
+    | Disabled -> "disabled"
+    | Forbidden -> "forbidden"
+    | Insufficient_scope -> "insufficient_scope"
+    | Internal -> "internal"
+    | Invalid -> "invalid"
+    | Last_language -> "last_language"
+    | Locked -> "locked"
+    | Main_language -> "main_language"
+    | No_messages -> "no_messages"
+    | Not_a_draft -> "not_a_draft"
+    | Not_acceptable -> "not_acceptable"
+    | Not_found -> "not_found"
+    | Rate_limited -> "rate_limited"
+    | Too_long -> "too_long"
+    | Unauthorized -> "unauthorized"
+    | Unavailable -> "unavailable"
+    | Other value -> value
+
+  let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
+end
+
+(** A problem answered by an operation of a feature set (RFC 9457); code is one of the codes the operation
+    names. *)
+module Operation_problem = struct
+  type t = {
+    type_ : string;  (** [type] *)
+    title : string;  (** [title] *)
+    status : int;  (** [status] *)
+    detail : string option;  (** [detail] *)
+    code : Operation_problem_code.t;  (** [code] *)
+    request_id : string option;  (** [requestId] *)
+    errors : Yojson.Safe.t list option;
+        (** With code invalid (and some others): what failed, as sentences or as field and message. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Operation_problem" input__ in
+    let* type_ = Decode.required members__ "type" Decode.string in
+    let* title = Decode.required members__ "title" Decode.string in
+    let* status = Decode.required members__ "status" Decode.int in
+    let* detail = Decode.optional members__ "detail" Decode.string in
+    let* code = Decode.required members__ "code" Operation_problem_code.of_yojson in
+    let* request_id = Decode.optional members__ "requestId" Decode.string in
+    let* errors = Decode.optional members__ "errors" (Decode.list Decode.json) in
+    Ok { type_; title; status; detail; code; request_id; errors }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("type", (fun v -> `String v) value__.type_);
+           Some ("title", (fun v -> `String v) value__.title);
+           Some ("status", (fun v -> `Int v) value__.status);
+           Stdlib.Option.map (fun v -> ("detail", (fun v -> `String v) v)) value__.detail;
+           Some ("code", Operation_problem_code.to_yojson value__.code);
+           Stdlib.Option.map (fun v -> ("requestId", (fun v -> `String v) v)) value__.request_id;
+           Stdlib.Option.map
+             (fun v -> ("errors", (fun v -> `List (Stdlib.List.map (fun (v : Yojson.Safe.t) -> v) v)) v))
+             value__.errors;
+         ])
 end
 
 (** A choice of an option field (ezoption). *)
@@ -503,6 +2833,17 @@ module Option = struct
     let* value = Decode.optional members__ "value" Decode.string in
     let* additional_price = Decode.optional members__ "additionalPrice" Decode.float in
     Ok { id; value; additional_price }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.id);
+           Some ("value", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.value);
+           Some
+             ( "additionalPrice",
+               (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.additional_price );
+         ])
 end
 
 (** A group of a multi-option field (ezmultioption). *)
@@ -514,6 +2855,14 @@ module Option_group = struct
     let* name = Decode.optional members__ "name" Decode.string in
     let* options = Decode.required members__ "options" (Decode.list Option.of_yojson) in
     Ok { name; options }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
+           Some ("options", (fun v -> `List (Stdlib.List.map Option.to_yojson v)) value__.options);
+         ])
 end
 
 (** An option field (ezoption): its name and its choices. *)
@@ -525,6 +2874,14 @@ module Option_list = struct
     let* name = Decode.optional members__ "name" Decode.string in
     let* options = Decode.required members__ "options" (Decode.list Option.of_yojson) in
     Ok { name; options }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
+           Some ("options", (fun v -> `List (Stdlib.List.map Option.to_yojson v)) value__.options);
+         ])
 end
 
 (** A price field. *)
@@ -561,6 +2918,28 @@ module Price = struct
         discount_inc_vat;
         discount_ex_vat;
       }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("price", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.price);
+           Some ("incVat", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.inc_vat);
+           Some ("exVat", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.ex_vat);
+           Some
+             ("vatPercent", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.vat_percent);
+           Some
+             ("hasDiscount", (function None -> `Null | Some v -> (fun v -> `Bool v) v) value__.has_discount);
+           Some
+             ( "discountPercent",
+               (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.discount_percent );
+           Some
+             ( "discountIncVat",
+               (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.discount_inc_vat );
+           Some
+             ( "discountExVat",
+               (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.discount_ex_vat );
+         ])
 end
 
 (** The values of Problem_code. A value a newer installation sends and this client does not know is
@@ -600,6 +2979,7 @@ module Problem_code = struct
     | Other value -> value
 
   let of_yojson (json : Yojson.Safe.t) : (t, string) result = Result.map of_string (Decode.string json)
+  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
 end
 
 (** An error (RFC 9457, application/problem+json). *)
@@ -622,6 +3002,18 @@ module Problem = struct
     let* code = Decode.required members__ "code" Problem_code.of_yojson in
     let* request_id = Decode.optional members__ "requestId" Decode.string in
     Ok { type_; title; status; detail; code; request_id }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("type", (fun v -> `String v) value__.type_);
+           Some ("title", (fun v -> `String v) value__.title);
+           Some ("status", (fun v -> `Int v) value__.status);
+           Stdlib.Option.map (fun v -> ("detail", (fun v -> `String v) v)) value__.detail;
+           Some ("code", Problem_code.to_yojson value__.code);
+           Stdlib.Option.map (fun v -> ("requestId", (fun v -> `String v) v)) value__.request_id;
+         ])
 end
 
 (** A range option field (ezrangeoption). *)
@@ -640,6 +3032,16 @@ module Range = struct
     let* stop = Decode.optional members__ "stop" Decode.float in
     let* step = Decode.optional members__ "step" Decode.float in
     Ok { name; start; stop; step }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("name", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.name);
+           Some ("start", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.start);
+           Some ("stop", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.stop);
+           Some ("step", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.step);
+         ])
 end
 
 (** A star rating field (ezsrrating): the average of the votes and how many there are. *)
@@ -651,6 +3053,14 @@ module Rating = struct
     let* average = Decode.optional members__ "average" Decode.float in
     let* count = Decode.required members__ "count" Decode.int in
     Ok { average; count }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("average", (function None -> `Null | Some v -> (fun v -> `Float v) v) value__.average);
+           Some ("count", (fun v -> `Int v) value__.count);
+         ])
 end
 
 (** A link of a rich text field (a <link> of the stored XML) and the address the site itself links to. *)
@@ -685,6 +3095,24 @@ module Rich_text_link = struct
     let* href = Decode.optional members__ "href" Decode.string in
     let* anchor = Decode.optional members__ "anchor" Decode.string in
     Ok { url_id; url; node_id; object_id; node_remote_id; object_remote_id; href; anchor }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("urlId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.url_id);
+           Some ("url", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.url);
+           Some ("nodeId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.node_id);
+           Some ("objectId", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.object_id);
+           Some
+             ( "nodeRemoteId",
+               (function None -> `Null | Some v -> (fun v -> `String v) v) value__.node_remote_id );
+           Some
+             ( "objectRemoteId",
+               (function None -> `Null | Some v -> (fun v -> `String v) v) value__.object_remote_id );
+           Some ("href", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.href);
+           Some ("anchor", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.anchor);
+         ])
 end
 
 (** A rich text field (ezxmltext). *)
@@ -706,6 +3134,57 @@ module Rich_text = struct
     let* xml = Decode.optional members__ "xml" Decode.string in
     let* links = Decode.required members__ "links" (Decode.list Rich_text_link.of_yojson) in
     Ok { html; text; xml; links }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("html", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.html);
+           Some ("text", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.text);
+           Some ("xml", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.xml);
+           Some ("links", (fun v -> `List (Stdlib.List.map Rich_text_link.to_yojson v)) value__.links);
+         ])
+end
+
+(** A tag of eztags: a keyword in a tree of keywords (the keyword in the translation of the field). *)
+module Tag = struct
+  type t = {
+    id : int;  (** [id] *)
+    keyword : string;  (** [keyword] *)
+    remote_id : string option;  (** [remoteId] *)
+    parent_id : int;  (** 0 for a top tag. *)
+    main_tag_id : int;  (** The tag this one is a synonym of (0: none). *)
+    depth : int option;  (** [depth] *)
+    path_string : string option;  (** [pathString] *)
+    languages : string list;  (** [languages] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Tag" input__ in
+    let* id = Decode.required members__ "id" Decode.int in
+    let* keyword = Decode.required members__ "keyword" Decode.string in
+    let* remote_id = Decode.optional members__ "remoteId" Decode.string in
+    let* parent_id = Decode.required members__ "parentId" Decode.int in
+    let* main_tag_id = Decode.required members__ "mainTagId" Decode.int in
+    let* depth = Decode.optional members__ "depth" Decode.int in
+    let* path_string = Decode.optional members__ "pathString" Decode.string in
+    let* languages = Decode.required members__ "languages" (Decode.list Decode.string) in
+    Ok { id; keyword; remote_id; parent_id; main_tag_id; depth; path_string; languages }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("id", (fun v -> `Int v) value__.id);
+           Some ("keyword", (fun v -> `String v) value__.keyword);
+           Some ("remoteId", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.remote_id);
+           Some ("parentId", (fun v -> `Int v) value__.parent_id);
+           Some ("mainTagId", (fun v -> `Int v) value__.main_tag_id);
+           Some ("depth", (function None -> `Null | Some v -> (fun v -> `Int v) v) value__.depth);
+           Some
+             ("pathString", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.path_string);
+           Some ("languages", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.languages);
+         ])
 end
 
 (** Version_openapi. *)
@@ -718,6 +3197,15 @@ module Version_openapi = struct
     let* url = Decode.required members__ "url" Decode.string in
     let* hash = Decode.required members__ "hash" Decode.string in
     Ok { version; url; hash }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("version", (fun v -> `String v) value__.version);
+           Some ("url", (fun v -> `String v) value__.url);
+           Some ("hash", (fun v -> `String v) value__.hash);
+         ])
 end
 
 (** Version_graphql. *)
@@ -736,6 +3224,17 @@ module Version_graphql = struct
     let* sdl_url = Decode.required members__ "sdlUrl" Decode.string in
     let* schema_hash = Decode.optional members__ "schemaHash" Decode.string in
     Ok { enabled; url; sdl_url; schema_hash }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("enabled", (fun v -> `Bool v) value__.enabled);
+           Some ("url", (fun v -> `String v) value__.url);
+           Some ("sdlUrl", (fun v -> `String v) value__.sdl_url);
+           Some
+             ("schemaHash", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.schema_hash);
+         ])
 end
 
 (** The contract: versions and hashes, to detect drift. *)
@@ -762,4 +3261,361 @@ module Version = struct
     let* siteaccess = Decode.required members__ "siteaccess" Decode.string in
     let* classes = Decode.required members__ "classes" Decode.int in
     Ok { api; api_versions; openapi; schema_hash; graphql; kernel; siteaccess; classes }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("api", (fun v -> `Int v) value__.api);
+           Some ("apiVersions", (fun v -> `List (Stdlib.List.map (fun v -> `Int v) v)) value__.api_versions);
+           Some ("openapi", Version_openapi.to_yojson value__.openapi);
+           Some ("schemaHash", (fun v -> `String v) value__.schema_hash);
+           Some ("graphql", Version_graphql.to_yojson value__.graphql);
+           Some ("kernel", (fun v -> `String v) value__.kernel);
+           Some ("siteaccess", (fun v -> `String v) value__.siteaccess);
+           Some ("classes", (fun v -> `Int v) value__.classes);
+         ])
+end
+
+(** Editorial_approval_approve_request. *)
+module Editorial_approval_approve_request = struct
+  type t = { comment : string option  (** A comment kept as a message of the item. *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_approval_approve_request" input__ in
+    let* comment = Decode.optional members__ "comment" Decode.string in
+    Ok { comment }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("comment", (fun v -> `String v) v)) value__.comment ])
+end
+
+(** Editorial_approval_comment_request. *)
+module Editorial_approval_comment_request = struct
+  type t = { text : string  (** [text] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_approval_comment_request" input__ in
+    let* text = Decode.required members__ "text" Decode.string in
+    Ok { text }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc (Stdlib.List.filter_map Stdlib.Fun.id [ Some ("text", (fun v -> `String v) value__.text) ])
+end
+
+(** Editorial_approval_reject_request. *)
+module Editorial_approval_reject_request = struct
+  type t = { comment : string option  (** A comment kept as a message of the item. *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_approval_reject_request" input__ in
+    let* comment = Decode.optional members__ "comment" Decode.string in
+    Ok { comment }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("comment", (fun v -> `String v) v)) value__.comment ])
+end
+
+(** Editorial_content_create_request. *)
+module Editorial_content_create_request = struct
+  type t = {
+    parent_node_id : int;  (** [parentNodeId] *)
+    class_identifier : string;  (** [classIdentifier] *)
+    fields : Editorial_field.t list;  (** [fields] *)
+    language : string option;  (** [language] *)
+    remote_id : string option;  (** [remoteId] *)
+    publish : bool option;  (** true: publish through content/publish. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_content_create_request" input__ in
+    let* parent_node_id = Decode.required members__ "parentNodeId" Decode.int in
+    let* class_identifier = Decode.required members__ "classIdentifier" Decode.string in
+    let* fields = Decode.required members__ "fields" (Decode.list Editorial_field.of_yojson) in
+    let* language = Decode.optional members__ "language" Decode.string in
+    let* remote_id = Decode.optional members__ "remoteId" Decode.string in
+    let* publish = Decode.optional members__ "publish" Decode.bool in
+    Ok { parent_node_id; class_identifier; fields; language; remote_id; publish }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("parentNodeId", (fun v -> `Int v) value__.parent_node_id);
+           Some ("classIdentifier", (fun v -> `String v) value__.class_identifier);
+           Some ("fields", (fun v -> `List (Stdlib.List.map Editorial_field.to_yojson v)) value__.fields);
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Stdlib.Option.map (fun v -> ("remoteId", (fun v -> `String v) v)) value__.remote_id;
+           Stdlib.Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
+         ])
+end
+
+(** Editorial_location_remove_request. *)
+module Editorial_location_remove_request = struct
+  type t = { move_to_trash : bool option  (** [moveToTrash] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_location_remove_request" input__ in
+    let* move_to_trash = Decode.optional members__ "moveToTrash" Decode.bool in
+    Ok { move_to_trash }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("moveToTrash", (fun v -> `Bool v) v)) value__.move_to_trash ])
+end
+
+(** Editorial_location_move_request. *)
+module Editorial_location_move_request = struct
+  type t = { new_parent_node_id : int  (** [newParentNodeId] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_location_move_request" input__ in
+    let* new_parent_node_id = Decode.required members__ "newParentNodeId" Decode.int in
+    Ok { new_parent_node_id }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("newParentNodeId", (fun v -> `Int v) value__.new_parent_node_id) ])
+end
+
+(** Editorial_drafts_create_request. *)
+module Editorial_drafts_create_request = struct
+  type t = { from_version : int option;  (** [fromVersion] *) language : string option  (** [language] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_drafts_create_request" input__ in
+    let* from_version = Decode.optional members__ "fromVersion" Decode.int in
+    let* language = Decode.optional members__ "language" Decode.string in
+    Ok { from_version; language }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Stdlib.Option.map (fun v -> ("fromVersion", (fun v -> `Int v) v)) value__.from_version;
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+         ])
+end
+
+(** Editorial_location_add_request. *)
+module Editorial_location_add_request = struct
+  type t = { parent_node_id : int  (** [parentNodeId] *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_location_add_request" input__ in
+    let* parent_node_id = Decode.required members__ "parentNodeId" Decode.int in
+    Ok { parent_node_id }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Some ("parentNodeId", (fun v -> `Int v) value__.parent_node_id) ])
+end
+
+(** Editorial_lock_acquire_request. *)
+module Editorial_lock_acquire_request = struct
+  type t = { language : string option  (** Default: the object's main language. *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_lock_acquire_request" input__ in
+    let* language = Decode.optional members__ "language" Decode.string in
+    Ok { language }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
+end
+
+(** Editorial_lock_force_release_request. *)
+module Editorial_lock_force_release_request = struct
+  type t = { language : string option  (** Default: the object's main language. *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_lock_force_release_request" input__ in
+    let* language = Decode.optional members__ "language" Decode.string in
+    Ok { language }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
+end
+
+(** Editorial_lock_release_request. *)
+module Editorial_lock_release_request = struct
+  type t = { language : string option  (** Default: the object's main language. *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_lock_release_request" input__ in
+    let* language = Decode.optional members__ "language" Decode.string in
+    Ok { language }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language ])
+end
+
+(** Editorial_translation_add_request. *)
+module Editorial_translation_add_request = struct
+  type t = {
+    fields : Editorial_field.t list option;  (** [fields] *)
+    publish : bool option;  (** [publish] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_translation_add_request" input__ in
+    let* fields = Decode.optional members__ "fields" (Decode.list Editorial_field.of_yojson) in
+    let* publish = Decode.optional members__ "publish" Decode.bool in
+    Ok { fields; publish }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Stdlib.Option.map
+             (fun v -> ("fields", (fun v -> `List (Stdlib.List.map Editorial_field.to_yojson v)) v))
+             value__.fields;
+           Stdlib.Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
+         ])
+end
+
+(** Editorial_preview_token_request. *)
+module Editorial_preview_token_request = struct
+  type t = {
+    language : string option;  (** [language] *)
+    ttl : int option;  (** Seconds (at most MaxPreviewTokenTtl). *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_preview_token_request" input__ in
+    let* language = Decode.optional members__ "language" Decode.string in
+    let* ttl = Decode.optional members__ "ttl" Decode.int in
+    Ok { language; ttl }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Stdlib.Option.map (fun v -> ("ttl", (fun v -> `Int v) v)) value__.ttl;
+         ])
+end
+
+(** Editorial_schedule_set_request. *)
+module Editorial_schedule_set_request = struct
+  type t = {
+    publish_at : string option;
+        (** ISO 8601; null or missing: now (a future date the draft carries is set to now). (RFC 3339 date and
+            time) *)
+    take_down_at : string option;
+        (** ISO 8601; missing: left as it is; null: cleared. (RFC 3339 date and time) *)
+    publish : bool option;
+        (** Publish the draft through content/publish: it waits for a future publish date. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_schedule_set_request" input__ in
+    let* publish_at = Decode.optional members__ "publishAt" Decode.string in
+    let* take_down_at = Decode.optional members__ "takeDownAt" Decode.string in
+    let* publish = Decode.optional members__ "publish" Decode.bool in
+    Ok { publish_at; take_down_at; publish }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Stdlib.Option.map (fun v -> ("publishAt", (fun v -> `String v) v)) value__.publish_at;
+           Stdlib.Option.map (fun v -> ("takeDownAt", (fun v -> `String v) v)) value__.take_down_at;
+           Stdlib.Option.map (fun v -> ("publish", (fun v -> `Bool v) v)) value__.publish;
+         ])
+end
+
+(** Media_focal_point_set_request. *)
+module Media_focal_point_set_request = struct
+  type t = {
+    version : int;  (** A draft (editorialDraftsCreate); publishing it publishes the focal point. *)
+    language : string option;  (** Default: the draft's initial language. *)
+    focal_point : Media_focal_point.t option;  (** [focalPoint] *)
+    crop : Media_crop.t option;  (** [crop] *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_focal_point_set_request" input__ in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* language = Decode.optional members__ "language" Decode.string in
+    let* focal_point = Decode.optional members__ "focalPoint" Media_focal_point.of_yojson in
+    let* crop = Decode.optional members__ "crop" Media_crop.of_yojson in
+    Ok { version; language; focal_point; crop }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("version", (fun v -> `Int v) value__.version);
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Some
+             ( "focalPoint",
+               (function None -> `Null | Some v -> Media_focal_point.to_yojson v) value__.focal_point );
+           Stdlib.Option.map (fun v -> ("crop", Media_crop.to_yojson v)) value__.crop;
+         ])
+end
+
+(** Media_upload_sign_request. *)
+module Media_upload_sign_request = struct
+  type t = {
+    content_id : int;  (** [contentId] *)
+    version : int;  (** A draft of the requester (editorialDraftsCreate). *)
+    attribute : string;  (** An image, file or media field. *)
+    language : string option;  (** Default: the draft's initial language. *)
+    name : string;  (** The file name (no path is kept). *)
+    type_ : string option;  (** [type] *)
+    size : int;  (** The size of the file in bytes: the address takes no more. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_upload_sign_request" input__ in
+    let* content_id = Decode.required members__ "contentId" Decode.int in
+    let* version = Decode.required members__ "version" Decode.int in
+    let* attribute = Decode.required members__ "attribute" Decode.string in
+    let* language = Decode.optional members__ "language" Decode.string in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* type_ = Decode.optional members__ "type" Decode.string in
+    let* size = Decode.required members__ "size" Decode.int in
+    Ok { content_id; version; attribute; language; name; type_; size }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("contentId", (fun v -> `Int v) value__.content_id);
+           Some ("version", (fun v -> `Int v) value__.version);
+           Some ("attribute", (fun v -> `String v) value__.attribute);
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+           Some ("name", (fun v -> `String v) value__.name);
+           Stdlib.Option.map (fun v -> ("type", (fun v -> `String v) v)) value__.type_;
+           Some ("size", (fun v -> `Int v) value__.size);
+         ])
+end
+
+(** Media_upload_commit_request. *)
+module Media_upload_commit_request = struct
+  type t = { text : string option  (** The alternative text (image) or the file name shown (file). *) }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Media_upload_commit_request" input__ in
+    let* text = Decode.optional members__ "text" Decode.string in
+    Ok { text }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("text", (fun v -> `String v) v)) value__.text ])
 end

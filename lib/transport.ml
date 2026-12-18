@@ -2,9 +2,10 @@
     give their own function. *)
 
 type request = {
-  meth : string;  (** [GET]. *)
+  meth : string;  (** [GET], [POST], [PUT], [PATCH] or [DELETE]. *)
   url : string;
   headers : (string * string) list;
+  body : string option;  (** The request body (JSON), with its [Content-Type] in [headers]. *)
   timeout : float;  (** Seconds. *)
 }
 
@@ -26,6 +27,7 @@ let cohttp : t =
         let headers = Cohttp.Header.of_list request.headers in
         let* response, body =
           Cohttp_lwt_unix.Client.call ~headers
+            ?body:(Option.map Cohttp_lwt.Body.of_string request.body)
             (Cohttp.Code.method_of_string request.meth)
             (Uri.of_string request.url)
         in

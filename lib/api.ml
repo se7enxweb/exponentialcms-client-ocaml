@@ -4,10 +4,28 @@
     headers of the answer ({!Meta.t}). The optional arguments are the optional parameters; [?lang] and
     [?image_aliases] default to the client's. *)
 
+type editorial_versions_status =
+  [ `All | `Draft | `Published | `Pending | `Archived | `Rejected | `Internal_draft ]
+(** The values of the parameter [editorial_versions_status]. *)
+
+let string_of_editorial_versions_status : editorial_versions_status -> string = function
+  | `All -> "all"
+  | `Draft -> "draft"
+  | `Published -> "published"
+  | `Pending -> "pending"
+  | `Archived -> "archived"
+  | `Rejected -> "rejected"
+  | `Internal_draft -> "internal_draft"
+
 type order = [ `Asc | `Desc ]
 (** The values of the parameter [order]. *)
 
 let string_of_order : order -> string = function `Asc -> "ASC" | `Desc -> "DESC"
+
+type role = [ `All | `Approver | `Author ]
+(** The values of the parameter [role]. *)
+
+let string_of_role : role -> string = function `All -> "all" | `Approver -> "approver" | `Author -> "author"
 
 type sort =
   [ `Path
@@ -34,42 +52,112 @@ let string_of_sort : sort -> string = function
   | `Name -> "NAME"
   | `Node_id -> "NODE_ID"
 
-(** The content classes of the API and their fields. [GET /classes] ([listClasses]). *)
-let list_classes_with_meta (client : Client.t) : (Models.Content_class_list.t * Meta.t, Error.t) result Lwt.t
-    =
+type status = [ `All | `Waiting | `Approved | `Denied | `Open | `Closed ]
+(** The values of the parameter [status]. *)
+
+let string_of_status : status -> string = function
+  | `All -> "all"
+  | `Waiting -> "waiting"
+  | `Approved -> "approved"
+  | `Denied -> "denied"
+  | `Open -> "open"
+  | `Closed -> "closed"
+
+(** What the requester may do with each node: read, edit, remove, hide, move, locations, create (which
+    classes), translate (which languages). [GET /access/capabilities] ([accessCapabilities]). Optional: part
+    of the feature set access; a site that has not switched it on (rest.ini \[ApiOperationSettings\]
+    EnabledSetList\[\]) answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let access_capabilities_with_meta ?if_none_match (client : Client.t) (node_ids : int list) :
+    (Models.Access_capabilities.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "accessCapabilities";
+      meth = "GET";
+      path = "/access/capabilities";
+      query = [ ("nodeIds", Some ((fun v -> String.concat "," (List.map string_of_int v)) node_ids)) ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Access_capabilities.of_yojson
+
+(** What the requester may do with each node: read, edit, remove, hide, move, locations, create (which
+    classes), translate (which languages). The value of {!access_capabilities_with_meta}. *)
+let access_capabilities ?if_none_match (client : Client.t) (node_ids : int list) :
+    (Models.Access_capabilities.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (access_capabilities_with_meta ?if_none_match client node_ids)
+
+(** Whether the requester holds module functions (content/create, shop/buy ...): yes, limited or no.
+    [GET /access/check] ([accessCheck]). Optional: part of the feature set access; a site that has not
+    switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [functions]: module/function pairs.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let access_check_with_meta ?if_none_match (client : Client.t) (functions : string list) :
+    (Models.Access_checks.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "accessCheck";
+      meth = "GET";
+      path = "/access/check";
+      query = [ ("functions", Some ((fun v -> String.concat "," (List.map Fun.id v)) functions)) ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Access_checks.of_yojson
+
+(** Whether the requester holds module functions (content/create, shop/buy ...): yes, limited or no. The value
+    of {!access_check_with_meta}. *)
+let access_check ?if_none_match (client : Client.t) (functions : string list) :
+    (Models.Access_checks.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (access_check_with_meta ?if_none_match client functions)
+
+(** The content classes of the API and their fields. [GET /classes] ([listClasses]).
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let list_classes_with_meta ?if_none_match (client : Client.t) :
+    (Models.Content_class_list.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
       Request.operation = "listClasses";
+      meth = "GET";
       path = "/classes";
       query = [];
-      headers = [];
+      headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = false;
       accepts_image_aliases = false;
+      body = None;
     }
     Models.Content_class_list.of_yojson
 
 (** The content classes of the API and their fields. The value of {!list_classes_with_meta}. *)
-let list_classes (client : Client.t) : (Models.Content_class_list.t, Error.t) result Lwt.t =
-  Lwt.map (Result.map fst) (list_classes_with_meta client)
+let list_classes ?if_none_match (client : Client.t) : (Models.Content_class_list.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (list_classes_with_meta ?if_none_match client)
 
 (** One content class. [GET /classes/{identifier}] ([getClass]).
-    - [identifier]: The class identifier. *)
-let get_class_with_meta (client : Client.t) (identifier : string) :
+    - [identifier]: The class identifier.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let get_class_with_meta ?if_none_match (client : Client.t) (identifier : string) :
     (Models.Content_class.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
       Request.operation = "getClass";
+      meth = "GET";
       path = "/classes/" ^ Request.segment identifier;
       query = [];
-      headers = [];
+      headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = false;
       accepts_image_aliases = false;
+      body = None;
     }
     Models.Content_class.of_yojson
 
 (** One content class. The value of {!get_class_with_meta}. *)
-let get_class (client : Client.t) (identifier : string) : (Models.Content_class.t, Error.t) result Lwt.t =
-  Lwt.map (Result.map fst) (get_class_with_meta client identifier)
+let get_class ?if_none_match (client : Client.t) (identifier : string) :
+    (Models.Content_class.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (get_class_with_meta ?if_none_match client identifier)
 
 (** Content by its remote id. [GET /content/remote/{remoteId}] ([getContentByRemoteId]).
     - [remote_id]: The remote id of the content object.
@@ -82,11 +170,13 @@ let get_content_by_remote_id_with_meta ?lang ?image_aliases ?if_none_match (clie
   Request.send client
     {
       Request.operation = "getContentByRemoteId";
+      meth = "GET";
       path = "/content/remote/" ^ Request.segment remote_id;
       query = [ ("lang", lang); ("imageAliases", image_aliases) ];
       headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = true;
       accepts_image_aliases = true;
+      body = None;
     }
     Models.Content.of_yojson
 
@@ -107,11 +197,13 @@ let get_content_with_meta ?lang ?image_aliases ?if_none_match (client : Client.t
   Request.send client
     {
       Request.operation = "getContent";
+      meth = "GET";
       path = "/content/" ^ Request.segment (string_of_int content_id);
       query = [ ("lang", lang); ("imageAliases", image_aliases) ];
       headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = true;
       accepts_image_aliases = true;
+      body = None;
     }
     Models.Content.of_yojson
 
@@ -119,6 +211,802 @@ let get_content_with_meta ?lang ?image_aliases ?if_none_match (client : Client.t
 let get_content ?lang ?image_aliases ?if_none_match (client : Client.t) (content_id : int) :
     (Models.Content.t, Error.t) result Lwt.t =
   Lwt.map (Result.map fst) (get_content_with_meta ?lang ?image_aliases ?if_none_match client content_id)
+
+(** Approves a waiting approval as one of its approvers; the approval workflow then publishes the version
+    (workflow cronjob). [POST /editorial/approvals/{itemId}/approve] ([editorialApprovalApprove]). Optional:
+    part of the feature set editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\]
+    EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_approval_approve_with_meta ?body (client : Client.t) (item_id : int) :
+    (Models.Editorial_inbox_item.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialApprovalApprove";
+      meth = "POST";
+      path = "/editorial/approvals/" ^ Request.segment (string_of_int item_id) ^ "/approve";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_approval_approve_request.to_yojson body;
+    }
+    Models.Editorial_inbox_item.of_yojson
+
+(** Approves a waiting approval as one of its approvers; the approval workflow then publishes the version
+    (workflow cronjob). The value of {!editorial_approval_approve_with_meta}. *)
+let editorial_approval_approve ?body (client : Client.t) (item_id : int) :
+    (Models.Editorial_inbox_item.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_approval_approve_with_meta ?body client item_id)
+
+(** Adds a comment to a collaboration item the requester takes part in, while it is open or waiting (as the
+    approval page). [POST /editorial/approvals/{itemId}/comments] ([editorialApprovalComment]). Optional: part
+    of the feature set editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\]
+    EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_approval_comment_with_meta (client : Client.t) (item_id : int)
+    (body : Models.Editorial_approval_comment_request.t) :
+    (Models.Editorial_inbox_item.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialApprovalComment";
+      meth = "POST";
+      path = "/editorial/approvals/" ^ Request.segment (string_of_int item_id) ^ "/comments";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Some (Models.Editorial_approval_comment_request.to_yojson body);
+    }
+    Models.Editorial_inbox_item.of_yojson
+
+(** Adds a comment to a collaboration item the requester takes part in, while it is open or waiting (as the
+    approval page). The value of {!editorial_approval_comment_with_meta}. *)
+let editorial_approval_comment (client : Client.t) (item_id : int)
+    (body : Models.Editorial_approval_comment_request.t) :
+    (Models.Editorial_inbox_item.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_approval_comment_with_meta client item_id body)
+
+(** Rejects a waiting approval as one of its approvers. [POST /editorial/approvals/{itemId}/reject]
+    ([editorialApprovalReject]). Optional: part of the feature set editorial; a site that has not switched it
+    on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_approval_reject_with_meta ?body (client : Client.t) (item_id : int) :
+    (Models.Editorial_inbox_item.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialApprovalReject";
+      meth = "POST";
+      path = "/editorial/approvals/" ^ Request.segment (string_of_int item_id) ^ "/reject";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_approval_reject_request.to_yojson body;
+    }
+    Models.Editorial_inbox_item.of_yojson
+
+(** Rejects a waiting approval as one of its approvers. The value of {!editorial_approval_reject_with_meta}.
+*)
+let editorial_approval_reject ?body (client : Client.t) (item_id : int) :
+    (Models.Editorial_inbox_item.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_approval_reject_with_meta ?body client item_id)
+
+(** What a client needs to know before it edits: settings, upload limit, languages.
+    [GET /editorial/capabilities] ([editorialCapabilities]). Optional: part of the feature set editorial; a
+    site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_capabilities_with_meta ?if_none_match (client : Client.t) :
+    (Models.Editorial_capabilities.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialCapabilities";
+      meth = "GET";
+      path = "/editorial/capabilities";
+      query = [];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_capabilities.of_yojson
+
+(** What a client needs to know before it edits: settings, upload limit, languages. The value of
+    {!editorial_capabilities_with_meta}. *)
+let editorial_capabilities ?if_none_match (client : Client.t) :
+    (Models.Editorial_capabilities.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_capabilities_with_meta ?if_none_match client)
+
+(** Creates content below a location (GraphQL createContent), a draft unless publish is true.
+    [POST /editorial/content] ([editorialContentCreate]). Optional: part of the feature set editorial; a site
+    that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_content_create_with_meta (client : Client.t) (body : Models.Editorial_content_create_request.t)
+    : (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialContentCreate";
+      meth = "POST";
+      path = "/editorial/content";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Some (Models.Editorial_content_create_request.to_yojson body);
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Creates content below a location (GraphQL createContent), a draft unless publish is true. The value of
+    {!editorial_content_create_with_meta}. *)
+let editorial_content_create (client : Client.t) (body : Models.Editorial_content_create_request.t) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_content_create_with_meta client body)
+
+(** The collaboration inbox of the requester: approvals and other items, newest first. [GET /editorial/inbox]
+    ([editorialInbox]). Optional: part of the feature set editorial; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [type_]: A collaboration type (ezapprove ...).
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_inbox_with_meta ?status ?role ?type_ ?limit ?offset ?if_none_match (client : Client.t) :
+    (Models.Editorial_inbox.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialInbox";
+      meth = "GET";
+      path = "/editorial/inbox";
+      query =
+        [
+          ("status", Option.map string_of_status status);
+          ("role", Option.map string_of_role role);
+          ("type", type_);
+          ("limit", Option.map string_of_int limit);
+          ("offset", Option.map string_of_int offset);
+        ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_inbox.of_yojson
+
+(** The collaboration inbox of the requester: approvals and other items, newest first. The value of
+    {!editorial_inbox_with_meta}. *)
+let editorial_inbox ?status ?role ?type_ ?limit ?offset ?if_none_match (client : Client.t) :
+    (Models.Editorial_inbox.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst)
+    (editorial_inbox_with_meta ?status ?role ?type_ ?limit ?offset ?if_none_match client)
+
+(** Removes a location, to the trash by default (GraphQL deleteContent).
+    [DELETE /editorial/locations/{nodeId}] ([editorialLocationRemove]). Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [body]: the JSON request body *)
+let editorial_location_remove_with_meta ?body (client : Client.t) (node_id : int) :
+    (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLocationRemove";
+      meth = "DELETE";
+      path = "/editorial/locations/" ^ Request.segment (string_of_int node_id);
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_location_remove_request.to_yojson body;
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Removes a location, to the trash by default (GraphQL deleteContent). The value of
+    {!editorial_location_remove_with_meta}. *)
+let editorial_location_remove ?body (client : Client.t) (node_id : int) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_location_remove_with_meta ?body client node_id)
+
+(** Hides a location and what is below it (GraphQL hideContent). [POST /editorial/locations/{nodeId}/hide]
+    ([editorialLocationHide]). Optional: part of the feature set editorial; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404. *)
+let editorial_location_hide_with_meta (client : Client.t) (node_id : int) :
+    (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLocationHide";
+      meth = "POST";
+      path = "/editorial/locations/" ^ Request.segment (string_of_int node_id) ^ "/hide";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Hides a location and what is below it (GraphQL hideContent). The value of
+    {!editorial_location_hide_with_meta}. *)
+let editorial_location_hide (client : Client.t) (node_id : int) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_location_hide_with_meta client node_id)
+
+(** Moves a location below another (GraphQL moveContent). [POST /editorial/locations/{nodeId}/move]
+    ([editorialLocationMove]). Optional: part of the feature set editorial; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_location_move_with_meta (client : Client.t) (node_id : int)
+    (body : Models.Editorial_location_move_request.t) :
+    (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLocationMove";
+      meth = "POST";
+      path = "/editorial/locations/" ^ Request.segment (string_of_int node_id) ^ "/move";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Some (Models.Editorial_location_move_request.to_yojson body);
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Moves a location below another (GraphQL moveContent). The value of {!editorial_location_move_with_meta}.
+*)
+let editorial_location_move (client : Client.t) (node_id : int)
+    (body : Models.Editorial_location_move_request.t) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_location_move_with_meta client node_id body)
+
+(** Reveals a hidden location (GraphQL revealContent). [POST /editorial/locations/{nodeId}/reveal]
+    ([editorialLocationReveal]). Optional: part of the feature set editorial; a site that has not switched it
+    on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404. *)
+let editorial_location_reveal_with_meta (client : Client.t) (node_id : int) :
+    (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLocationReveal";
+      meth = "POST";
+      path = "/editorial/locations/" ^ Request.segment (string_of_int node_id) ^ "/reveal";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Reveals a hidden location (GraphQL revealContent). The value of {!editorial_location_reveal_with_meta}. *)
+let editorial_location_reveal (client : Client.t) (node_id : int) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_location_reveal_with_meta client node_id)
+
+(** The drafts of the requester, newest first (content/draft). [GET /editorial/my-drafts]
+    ([editorialMyDrafts]). Optional: part of the feature set editorial; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_my_drafts_with_meta ?limit ?offset ?if_none_match (client : Client.t) :
+    (Models.Editorial_my_draft_page.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialMyDrafts";
+      meth = "GET";
+      path = "/editorial/my-drafts";
+      query = [ ("limit", Option.map string_of_int limit); ("offset", Option.map string_of_int offset) ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_my_draft_page.of_yojson
+
+(** The drafts of the requester, newest first (content/draft). The value of {!editorial_my_drafts_with_meta}.
+*)
+let editorial_my_drafts ?limit ?offset ?if_none_match (client : Client.t) :
+    (Models.Editorial_my_draft_page.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_my_drafts_with_meta ?limit ?offset ?if_none_match client)
+
+(** The field-wise difference of two versions of an object. [GET /editorial/objects/{objectId}/diff]
+    ([editorialDiff]). Optional: part of the feature set editorial; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [to_]: Default: the current version.
+    - [language]: Default: the object's main language.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_diff_with_meta ?to_ ?language ?if_none_match (client : Client.t) (object_id : int) (from : int)
+    : (Models.Editorial_diff.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialDiff";
+      meth = "GET";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/diff";
+      query =
+        [ ("from", Some (string_of_int from)); ("to", Option.map string_of_int to_); ("language", language) ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_diff.of_yojson
+
+(** The field-wise difference of two versions of an object. The value of {!editorial_diff_with_meta}. *)
+let editorial_diff ?to_ ?language ?if_none_match (client : Client.t) (object_id : int) (from : int) :
+    (Models.Editorial_diff.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_diff_with_meta ?to_ ?language ?if_none_match client object_id from)
+
+(** Creates a draft of an object, from the current or a given version, in a language.
+    [POST /editorial/objects/{objectId}/drafts] ([editorialDraftsCreate]). Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [body]: the JSON request body *)
+let editorial_drafts_create_with_meta ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_version.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialDraftsCreate";
+      meth = "POST";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/drafts";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_drafts_create_request.to_yojson body;
+    }
+    Models.Editorial_version.of_yojson
+
+(** Creates a draft of an object, from the current or a given version, in a language. The value of
+    {!editorial_drafts_create_with_meta}. *)
+let editorial_drafts_create ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_version.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_drafts_create_with_meta ?body client object_id)
+
+(** Who is editing an object: its drafts changed in the last hour, by version, language and author id.
+    [GET /editorial/objects/{objectId}/editing] ([editorialEditing]). Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_editing_with_meta ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_editing.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialEditing";
+      meth = "GET";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/editing";
+      query = [];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_editing.of_yojson
+
+(** Who is editing an object: its drafts changed in the last hour, by version, language and author id. The
+    value of {!editorial_editing_with_meta}. *)
+let editorial_editing ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_editing.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_editing_with_meta ?if_none_match client object_id)
+
+(** Places content at one more location (GraphQL addLocation). [POST /editorial/objects/{objectId}/locations]
+    ([editorialLocationAdd]). Optional: part of the feature set editorial; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_location_add_with_meta (client : Client.t) (object_id : int)
+    (body : Models.Editorial_location_add_request.t) :
+    (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLocationAdd";
+      meth = "POST";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/locations";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Some (Models.Editorial_location_add_request.to_yojson body);
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Places content at one more location (GraphQL addLocation). The value of
+    {!editorial_location_add_with_meta}. *)
+let editorial_location_add (client : Client.t) (object_id : int)
+    (body : Models.Editorial_location_add_request.t) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_location_add_with_meta client object_id body)
+
+(** Takes the edit lock of an object in a language, or extends one's own; 409 locked while another user holds
+    it. [POST /editorial/objects/{objectId}/lock] ([editorialLockAcquire]). Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [body]: the JSON request body *)
+let editorial_lock_acquire_with_meta ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLockAcquire";
+      meth = "POST";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/lock";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_lock_acquire_request.to_yojson body;
+    }
+    Models.Editorial_lock.of_yojson
+
+(** Takes the edit lock of an object in a language, or extends one's own; 409 locked while another user holds
+    it. The value of {!editorial_lock_acquire_with_meta}. *)
+let editorial_lock_acquire ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_lock_acquire_with_meta ?body client object_id)
+
+(** Who holds an object in a language for editing, since when and until when.
+    [GET /editorial/objects/{objectId}/lock] ([editorialLockGet]). Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [language]: Default: the object's main language.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_lock_get_with_meta ?language ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLockGet";
+      meth = "GET";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/lock";
+      query = [ ("language", language) ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_lock.of_yojson
+
+(** Who holds an object in a language for editing, since when and until when. The value of
+    {!editorial_lock_get_with_meta}. *)
+let editorial_lock_get ?language ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_lock_get_with_meta ?language ?if_none_match client object_id)
+
+(** Breaks the edit lock of another user (content/unlock); the break is audited and its holder told at the
+    next store. [POST /editorial/objects/{objectId}/lock/force-release] ([editorialLockForceRelease]).
+    Optional: part of the feature set editorial; a site that has not switched it on (rest.ini
+    \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_lock_force_release_with_meta ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLockForceRelease";
+      meth = "POST";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/lock/force-release";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_lock_force_release_request.to_yojson body;
+    }
+    Models.Editorial_lock.of_yojson
+
+(** Breaks the edit lock of another user (content/unlock); the break is audited and its holder told at the
+    next store. The value of {!editorial_lock_force_release_with_meta}. *)
+let editorial_lock_force_release ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_lock_force_release_with_meta ?body client object_id)
+
+(** Gives back one's own edit lock of an object in a language.
+    [POST /editorial/objects/{objectId}/lock/release] ([editorialLockRelease]). Optional: part of the feature
+    set editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [body]: the JSON request body *)
+let editorial_lock_release_with_meta ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialLockRelease";
+      meth = "POST";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/lock/release";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_lock_release_request.to_yojson body;
+    }
+    Models.Editorial_lock.of_yojson
+
+(** Gives back one's own edit lock of an object in a language. The value of
+    {!editorial_lock_release_with_meta}. *)
+let editorial_lock_release ?body (client : Client.t) (object_id : int) :
+    (Models.Editorial_lock.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_lock_release_with_meta ?body client object_id)
+
+(** When an object is to be published and taken down, and whether its class can be scheduled.
+    [GET /editorial/objects/{objectId}/schedule] ([editorialSchedule]). Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_schedule_with_meta ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_schedule.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialSchedule";
+      meth = "GET";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/schedule";
+      query = [];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_schedule.of_yojson
+
+(** When an object is to be published and taken down, and whether its class can be scheduled. The value of
+    {!editorial_schedule_with_meta}. *)
+let editorial_schedule ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_schedule.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_schedule_with_meta ?if_none_match client object_id)
+
+(** Adds a translation copied from the main language, with these fields (GraphQL translateContent).
+    [POST /editorial/objects/{objectId}/translations/{language}] ([editorialTranslationAdd]). Optional: part
+    of the feature set editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\]
+    EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_translation_add_with_meta ?body (client : Client.t) (object_id : int) (language : string) :
+    (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialTranslationAdd";
+      meth = "POST";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/translations/" ^ Request.segment language;
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_translation_add_request.to_yojson body;
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Adds a translation copied from the main language, with these fields (GraphQL translateContent). The value
+    of {!editorial_translation_add_with_meta}. *)
+let editorial_translation_add ?body (client : Client.t) (object_id : int) (language : string) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_translation_add_with_meta ?body client object_id language)
+
+(** Removes a translation (content/removetranslation); never the main or the last language.
+    [DELETE /editorial/objects/{objectId}/translations/{language}] ([editorialTranslationRemove]). Optional:
+    part of the feature set editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\]
+    EnabledSetList\[\]) answers 404. *)
+let editorial_translation_remove_with_meta (client : Client.t) (object_id : int) (language : string) :
+    (Models.Editorial_content_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialTranslationRemove";
+      meth = "DELETE";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/translations/" ^ Request.segment language;
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_content_result.of_yojson
+
+(** Removes a translation (content/removetranslation); never the main or the last language. The value of
+    {!editorial_translation_remove_with_meta}. *)
+let editorial_translation_remove (client : Client.t) (object_id : int) (language : string) :
+    (Models.Editorial_content_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_translation_remove_with_meta client object_id language)
+
+(** The versions of an object the requester may read, newest first.
+    [GET /editorial/objects/{objectId}/versions] ([editorialVersions]). Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_versions_with_meta ?status ?limit ?offset ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_version_page.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialVersions";
+      meth = "GET";
+      path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/versions";
+      query =
+        [
+          ("status", Option.map string_of_editorial_versions_status status);
+          ("limit", Option.map string_of_int limit);
+          ("offset", Option.map string_of_int offset);
+        ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_version_page.of_yojson
+
+(** The versions of an object the requester may read, newest first. The value of
+    {!editorial_versions_with_meta}. *)
+let editorial_versions ?status ?limit ?offset ?if_none_match (client : Client.t) (object_id : int) :
+    (Models.Editorial_version_page.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst)
+    (editorial_versions_with_meta ?status ?limit ?offset ?if_none_match client object_id)
+
+(** One version of an object. [GET /editorial/objects/{objectId}/versions/{version}] ([editorialVersion]).
+    Optional: part of the feature set editorial; a site that has not switched it on (rest.ini
+    \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_version_with_meta ?if_none_match (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_version.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialVersion";
+      meth = "GET";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/versions/"
+        ^ Request.segment (string_of_int version);
+      query = [];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_version.of_yojson
+
+(** One version of an object. The value of {!editorial_version_with_meta}. *)
+let editorial_version ?if_none_match (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_version.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_version_with_meta ?if_none_match client object_id version)
+
+(** Discards a draft the requester may remove. [POST /editorial/objects/{objectId}/versions/{version}/discard]
+    ([editorialDraftsDiscard]). Optional: part of the feature set editorial; a site that has not switched it
+    on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404. *)
+let editorial_drafts_discard_with_meta (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_version.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialDraftsDiscard";
+      meth = "POST";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/versions/"
+        ^ Request.segment (string_of_int version)
+        ^ "/discard";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_version.of_yojson
+
+(** Discards a draft the requester may remove. The value of {!editorial_drafts_discard_with_meta}. *)
+let editorial_drafts_discard (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_version.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_drafts_discard_with_meta client object_id version)
+
+(** What the edit form of a draft of the requester shows (content/edit/edit.tpl): the object, its class, the
+    language, the fields with their datatype and stored value, and the session's form token. The form posts to
+    content/edit. [GET /editorial/objects/{objectId}/versions/{version}/form] ([editorialDraftsForm]).
+    Optional: part of the feature set editorial; a site that has not switched it on (rest.ini
+    \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [language]: Default: the draft's initial language.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let editorial_drafts_form_with_meta ?language ?if_none_match (client : Client.t) (object_id : int)
+    (version : int) : (Models.Editorial_form.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialDraftsForm";
+      meth = "GET";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/versions/"
+        ^ Request.segment (string_of_int version)
+        ^ "/form";
+      query = [ ("language", language) ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_form.of_yojson
+
+(** What the edit form of a draft of the requester shows (content/edit/edit.tpl): the object, its class, the
+    language, the fields with their datatype and stored value, and the session's form token. The form posts to
+    content/edit. The value of {!editorial_drafts_form_with_meta}. *)
+let editorial_drafts_form ?language ?if_none_match (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_form.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_drafts_form_with_meta ?language ?if_none_match client object_id version)
+
+(** A short-lived token to read a version with preview(token:) (GraphQL createPreviewToken).
+    [POST /editorial/objects/{objectId}/versions/{version}/preview-token] ([editorialPreviewToken]). Optional:
+    part of the feature set editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\]
+    EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_preview_token_with_meta ?body (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_preview_token.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialPreviewToken";
+      meth = "POST";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/versions/"
+        ^ Request.segment (string_of_int version)
+        ^ "/preview-token";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_preview_token_request.to_yojson body;
+    }
+    Models.Editorial_preview_token.of_yojson
+
+(** A short-lived token to read a version with preview(token:) (GraphQL createPreviewToken). The value of
+    {!editorial_preview_token_with_meta}. *)
+let editorial_preview_token ?body (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_preview_token.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_preview_token_with_meta ?body client object_id version)
+
+(** Publishes a draft of the requester through content/publish (its workflows, an approval or a
+    wait-until-date event, apply). [POST /editorial/objects/{objectId}/versions/{version}/publish]
+    ([editorialDraftsPublish]). Optional: part of the feature set editorial; a site that has not switched it
+    on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404. *)
+let editorial_drafts_publish_with_meta (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_schedule_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialDraftsPublish";
+      meth = "POST";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/versions/"
+        ^ Request.segment (string_of_int version)
+        ^ "/publish";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Editorial_schedule_result.of_yojson
+
+(** Publishes a draft of the requester through content/publish (its workflows, an approval or a
+    wait-until-date event, apply). The value of {!editorial_drafts_publish_with_meta}. *)
+let editorial_drafts_publish (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_schedule_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_drafts_publish_with_meta client object_id version)
+
+(** Writes the publish and take-down dates into a draft of the requester, and publishes it to wait for the
+    date when asked. [POST /editorial/objects/{objectId}/versions/{version}/schedule]
+    ([editorialScheduleSet]). Optional: part of the feature set editorial; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let editorial_schedule_set_with_meta ?body (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_schedule_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialScheduleSet";
+      meth = "POST";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/versions/"
+        ^ Request.segment (string_of_int version)
+        ^ "/schedule";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Editorial_schedule_set_request.to_yojson body;
+    }
+    Models.Editorial_schedule_result.of_yojson
+
+(** Writes the publish and take-down dates into a draft of the requester, and publishes it to wait for the
+    date when asked. The value of {!editorial_schedule_set_with_meta}. *)
+let editorial_schedule_set ?body (client : Client.t) (object_id : int) (version : int) :
+    (Models.Editorial_schedule_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_schedule_set_with_meta ?body client object_id version)
 
 (** The content at a location. [GET /locations/{locationId}] ([getLocation]).
     - [location_id]: The location (node) id.
@@ -131,11 +1019,13 @@ let get_location_with_meta ?lang ?image_aliases ?if_none_match (client : Client.
   Request.send client
     {
       Request.operation = "getLocation";
+      meth = "GET";
       path = "/locations/" ^ Request.segment (string_of_int location_id);
       query = [ ("lang", lang); ("imageAliases", image_aliases) ];
       headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = true;
       accepts_image_aliases = true;
+      body = None;
     }
     Models.Content.of_yojson
 
@@ -155,12 +1045,15 @@ let get_location ?lang ?image_aliases ?if_none_match (client : Client.t) (locati
     - [sort]: What the list is sorted by; default: the sorting of the parent location.
     - [order]: ASC or DESC (with sort).
     - [class_]: Comma separated class identifiers: only these.
-    - [depth]: How deep (default 1: the children). *)
+    - [depth]: How deep (default 1: the children).
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
 let list_children_with_meta ?lang ?image_aliases ?limit ?offset ?cursor ?sort ?order ?class_ ?depth
-    (client : Client.t) (location_id : int) : (Models.Content_page.t * Meta.t, Error.t) result Lwt.t =
+    ?if_none_match (client : Client.t) (location_id : int) :
+    (Models.Content_page.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
       Request.operation = "listChildren";
+      meth = "GET";
       path = "/locations/" ^ Request.segment (string_of_int location_id) ^ "/children";
       query =
         [
@@ -174,59 +1067,255 @@ let list_children_with_meta ?lang ?image_aliases ?limit ?offset ?cursor ?sort ?o
           ("class", class_);
           ("depth", Option.map string_of_int depth);
         ];
-      headers = [];
+      headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = true;
       accepts_image_aliases = true;
+      body = None;
     }
     Models.Content_page.of_yojson
 
 (** The content below a location. The value of {!list_children_with_meta}. *)
-let list_children ?lang ?image_aliases ?limit ?offset ?cursor ?sort ?order ?class_ ?depth (client : Client.t)
-    (location_id : int) : (Models.Content_page.t, Error.t) result Lwt.t =
+let list_children ?lang ?image_aliases ?limit ?offset ?cursor ?sort ?order ?class_ ?depth ?if_none_match
+    (client : Client.t) (location_id : int) : (Models.Content_page.t, Error.t) result Lwt.t =
   Lwt.map (Result.map fst)
-    (list_children_with_meta ?lang ?image_aliases ?limit ?offset ?cursor ?sort ?order ?class_ ?depth client
-       location_id)
+    (list_children_with_meta ?lang ?image_aliases ?limit ?offset ?cursor ?sort ?order ?class_ ?depth
+       ?if_none_match client location_id)
 
-(** This document (also at /api/openapi.json). [GET /openapi.json] ([getOpenApiDocument]). *)
-let get_open_api_document_with_meta (client : Client.t) : (Yojson.Safe.t * Meta.t, Error.t) result Lwt.t =
+(** The image aliases of the site: sizes, filters and the formats it negotiates. [GET /media/aliases]
+    ([mediaAliases]). Optional: part of the feature set media; a site that has not switched it on (rest.ini
+    \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let media_aliases_with_meta ?if_none_match (client : Client.t) :
+    (Models.Media_aliases.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
-      Request.operation = "getOpenApiDocument";
-      path = "/openapi.json";
+      Request.operation = "mediaAliases";
+      meth = "GET";
+      path = "/media/aliases";
+      query = [];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Media_aliases.of_yojson
+
+(** The image aliases of the site: sizes, filters and the formats it negotiates. The value of
+    {!media_aliases_with_meta}. *)
+let media_aliases ?if_none_match (client : Client.t) : (Models.Media_aliases.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (media_aliases_with_meta ?if_none_match client)
+
+(** An image or file field: name, type, size, dimensions, PDF pages and EXIF without position.
+    [GET /media/files/{contentId}/{attribute}] ([mediaMetadata]). Optional: part of the feature set media; a
+    site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let media_metadata_with_meta ?language ?if_none_match (client : Client.t) (content_id : int)
+    (attribute : string) : (Models.Media_metadata.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "mediaMetadata";
+      meth = "GET";
+      path = "/media/files/" ^ Request.segment (string_of_int content_id) ^ "/" ^ Request.segment attribute;
+      query = [ ("language", language) ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Media_metadata.of_yojson
+
+(** An image or file field: name, type, size, dimensions, PDF pages and EXIF without position. The value of
+    {!media_metadata_with_meta}. *)
+let media_metadata ?language ?if_none_match (client : Client.t) (content_id : int) (attribute : string) :
+    (Models.Media_metadata.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (media_metadata_with_meta ?language ?if_none_match client content_id attribute)
+
+(** An image field: its variations, a srcset, the focal point and crop, the alternative text.
+    [GET /media/images/{contentId}/{attribute}] ([mediaImage]). Optional: part of the feature set media; a
+    site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [aliases]: The aliases to answer (default: every alias of AliasList\[\]).
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let media_image_with_meta ?language ?aliases ?if_none_match (client : Client.t) (content_id : int)
+    (attribute : string) : (Models.Media_image.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "mediaImage";
+      meth = "GET";
+      path = "/media/images/" ^ Request.segment (string_of_int content_id) ^ "/" ^ Request.segment attribute;
+      query =
+        [
+          ("language", language);
+          ("aliases", Option.map (fun v -> String.concat "," (List.map Fun.id v)) aliases);
+        ];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Media_image.of_yojson
+
+(** An image field: its variations, a srcset, the focal point and crop, the alternative text. The value of
+    {!media_image_with_meta}. *)
+let media_image ?language ?aliases ?if_none_match (client : Client.t) (content_id : int) (attribute : string)
+    : (Models.Media_image.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst)
+    (media_image_with_meta ?language ?aliases ?if_none_match client content_id attribute)
+
+(** Sets (or removes, with null) the focal point and the crop rectangle of an image field in a draft of the
+    requester. [POST /media/images/{contentId}/{attribute}/focal-point] ([mediaFocalPointSet]). Optional: part
+    of the feature set media; a site that has not switched it on (rest.ini \[ApiOperationSettings\]
+    EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let media_focal_point_set_with_meta (client : Client.t) (content_id : int) (attribute : string)
+    (body : Models.Media_focal_point_set_request.t) :
+    (Models.Media_focal_point_result.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "mediaFocalPointSet";
+      meth = "POST";
+      path =
+        "/media/images/"
+        ^ Request.segment (string_of_int content_id)
+        ^ "/" ^ Request.segment attribute ^ "/focal-point";
       query = [];
       headers = [];
       accepts_language = false;
       accepts_image_aliases = false;
+      body = Some (Models.Media_focal_point_set_request.to_yojson body);
+    }
+    Models.Media_focal_point_result.of_yojson
+
+(** Sets (or removes, with null) the focal point and the crop rectangle of an image field in a draft of the
+    requester. The value of {!media_focal_point_set_with_meta}. *)
+let media_focal_point_set (client : Client.t) (content_id : int) (attribute : string)
+    (body : Models.Media_focal_point_set_request.t) :
+    (Models.Media_focal_point_result.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (media_focal_point_set_with_meta client content_id attribute body)
+
+(** A short-lived signed address to send one file to, for a file field of a draft of the requester.
+    [POST /media/uploads] ([mediaUploadSign]). Optional: part of the feature set media; a site that has not
+    switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let media_upload_sign_with_meta (client : Client.t) (body : Models.Media_upload_sign_request.t) :
+    (Models.Media_upload_signed.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "mediaUploadSign";
+      meth = "POST";
+      path = "/media/uploads";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Some (Models.Media_upload_sign_request.to_yojson body);
+    }
+    Models.Media_upload_signed.of_yojson
+
+(** A short-lived signed address to send one file to, for a file field of a draft of the requester. The value
+    of {!media_upload_sign_with_meta}. *)
+let media_upload_sign (client : Client.t) (body : Models.Media_upload_sign_request.t) :
+    (Models.Media_upload_signed.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (media_upload_sign_with_meta client body)
+
+(** An upload of the requester: received, refused with the reason, committed. [GET /media/uploads/{uploadId}]
+    ([mediaUploadStatus]). Optional: part of the feature set media; a site that has not switched it on
+    (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let media_upload_status_with_meta ?if_none_match (client : Client.t) (upload_id : string) :
+    (Models.Media_upload.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "mediaUploadStatus";
+      meth = "GET";
+      path = "/media/uploads/" ^ Request.segment upload_id;
+      query = [];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
+    }
+    Models.Media_upload.of_yojson
+
+(** An upload of the requester: received, refused with the reason, committed. The value of
+    {!media_upload_status_with_meta}. *)
+let media_upload_status ?if_none_match (client : Client.t) (upload_id : string) :
+    (Models.Media_upload.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (media_upload_status_with_meta ?if_none_match client upload_id)
+
+(** Writes a received and checked upload into its field of the draft (the draft is not published).
+    [POST /media/uploads/{uploadId}/commit] ([mediaUploadCommit]). Optional: part of the feature set media; a
+    site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [body]: the JSON request body *)
+let media_upload_commit_with_meta ?body (client : Client.t) (upload_id : string) :
+    (Models.Media_upload.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "mediaUploadCommit";
+      meth = "POST";
+      path = "/media/uploads/" ^ Request.segment upload_id ^ "/commit";
+      query = [];
+      headers = [];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Option.map Models.Media_upload_commit_request.to_yojson body;
+    }
+    Models.Media_upload.of_yojson
+
+(** Writes a received and checked upload into its field of the draft (the draft is not published). The value
+    of {!media_upload_commit_with_meta}. *)
+let media_upload_commit ?body (client : Client.t) (upload_id : string) :
+    (Models.Media_upload.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (media_upload_commit_with_meta ?body client upload_id)
+
+(** This document (also at /api/openapi.json). [GET /openapi.json] ([getOpenApiDocument]).
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let get_open_api_document_with_meta ?if_none_match (client : Client.t) :
+    (Yojson.Safe.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "getOpenApiDocument";
+      meth = "GET";
+      path = "/openapi.json";
+      query = [];
+      headers = [ ("If-None-Match", if_none_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = None;
     }
     Decode.json
 
 (** This document (also at /api/openapi.json). The value of {!get_open_api_document_with_meta}. *)
-let get_open_api_document (client : Client.t) : (Yojson.Safe.t, Error.t) result Lwt.t =
-  Lwt.map (Result.map fst) (get_open_api_document_with_meta client)
+let get_open_api_document ?if_none_match (client : Client.t) : (Yojson.Safe.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (get_open_api_document_with_meta ?if_none_match client)
 
-(** The content at a URL alias of the site (/about/company). [GET /resolve] ([resolvePath]).
-    - [path]: The URL alias; / is the root of the siteaccess.
+(** The content at a URL alias of the site (/about/company). [GET /resolve] ([resolvePath]). Send urlAlias;
+    path is the same parameter under its old name, deprecated. One of them is required (400 without).
+    - [url_alias]: The URL alias; / is the root of the siteaccess.
+    - [path]: Deprecated since 6.0.15, use urlAlias: the URL alias; urlAlias wins when both are sent.
     - [lang]: The translation to read (eng-GB); default: the siteaccess languages in order.
     - [image_aliases]: Comma separated image aliases each image field lists (default rest.ini
       ImageAliases\[\]).
     - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
-let resolve_path_with_meta ?lang ?image_aliases ?if_none_match (client : Client.t) (path : string) :
+let resolve_path_with_meta ?url_alias ?path ?lang ?image_aliases ?if_none_match (client : Client.t) :
     (Models.Content.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
       Request.operation = "resolvePath";
+      meth = "GET";
       path = "/resolve";
-      query = [ ("path", Some path); ("lang", lang); ("imageAliases", image_aliases) ];
+      query = [ ("urlAlias", url_alias); ("path", path); ("lang", lang); ("imageAliases", image_aliases) ];
       headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = true;
       accepts_image_aliases = true;
+      body = None;
     }
     Models.Content.of_yojson
 
 (** The content at a URL alias of the site (/about/company). The value of {!resolve_path_with_meta}. *)
-let resolve_path ?lang ?image_aliases ?if_none_match (client : Client.t) (path : string) :
+let resolve_path ?url_alias ?path ?lang ?image_aliases ?if_none_match (client : Client.t) :
     (Models.Content.t, Error.t) result Lwt.t =
-  Lwt.map (Result.map fst) (resolve_path_with_meta ?lang ?image_aliases ?if_none_match client path)
+  Lwt.map (Result.map fst)
+    (resolve_path_with_meta ?url_alias ?path ?lang ?image_aliases ?if_none_match client)
 
 (** Search with the search engine of the site. [GET /search] ([search]).
     - [q]: The words to search for.
@@ -237,12 +1326,14 @@ let resolve_path ?lang ?image_aliases ?if_none_match (client : Client.t) (path :
       ImageAliases\[\]).
     - [limit]: Items per page (rest.ini DefaultLimit, at most MaxLimit).
     - [offset]: Items to skip.
-    - [cursor]: The nextCursor of the page before (instead of offset). *)
-let search_with_meta ?class_ ?parent_location_id ?lang ?image_aliases ?limit ?offset ?cursor
+    - [cursor]: The nextCursor of the page before (instead of offset).
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let search_with_meta ?class_ ?parent_location_id ?lang ?image_aliases ?limit ?offset ?cursor ?if_none_match
     (client : Client.t) (q : string) : (Models.Content_page.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
       Request.operation = "search";
+      meth = "GET";
       path = "/search";
       query =
         [
@@ -255,31 +1346,37 @@ let search_with_meta ?class_ ?parent_location_id ?lang ?image_aliases ?limit ?of
           ("offset", Option.map string_of_int offset);
           ("cursor", cursor);
         ];
-      headers = [];
+      headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = true;
       accepts_image_aliases = true;
+      body = None;
     }
     Models.Content_page.of_yojson
 
 (** Search with the search engine of the site. The value of {!search_with_meta}. *)
-let search ?class_ ?parent_location_id ?lang ?image_aliases ?limit ?offset ?cursor (client : Client.t)
-    (q : string) : (Models.Content_page.t, Error.t) result Lwt.t =
+let search ?class_ ?parent_location_id ?lang ?image_aliases ?limit ?offset ?cursor ?if_none_match
+    (client : Client.t) (q : string) : (Models.Content_page.t, Error.t) result Lwt.t =
   Lwt.map (Result.map fst)
-    (search_with_meta ?class_ ?parent_location_id ?lang ?image_aliases ?limit ?offset ?cursor client q)
+    (search_with_meta ?class_ ?parent_location_id ?lang ?image_aliases ?limit ?offset ?cursor ?if_none_match
+       client q)
 
-(** The API version, the kernel version and the schema hashes. [GET /version] ([getVersion]). *)
-let get_version_with_meta (client : Client.t) : (Models.Version.t * Meta.t, Error.t) result Lwt.t =
+(** The API version, the kernel version and the schema hashes. [GET /version] ([getVersion]).
+    - [if_none_match]: The ETag of an answer the client has: 304 when it is still current. *)
+let get_version_with_meta ?if_none_match (client : Client.t) :
+    (Models.Version.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
       Request.operation = "getVersion";
+      meth = "GET";
       path = "/version";
       query = [];
-      headers = [];
+      headers = [ ("If-None-Match", if_none_match) ];
       accepts_language = false;
       accepts_image_aliases = false;
+      body = None;
     }
     Models.Version.of_yojson
 
 (** The API version, the kernel version and the schema hashes. The value of {!get_version_with_meta}. *)
-let get_version (client : Client.t) : (Models.Version.t, Error.t) result Lwt.t =
-  Lwt.map (Result.map fst) (get_version_with_meta client)
+let get_version ?if_none_match (client : Client.t) : (Models.Version.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (get_version_with_meta ?if_none_match client)

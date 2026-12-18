@@ -2,11 +2,13 @@
 
 type spec = {
   operation : string;
+  meth : string;  (** [GET], [POST], [PUT], [PATCH] or [DELETE]. *)
   path : string;  (** Below the base URL, its segments encoded. *)
   query : (string * string option) list;
   headers : (string * string option) list;
   accepts_language : bool;
   accepts_image_aliases : bool;
+  body : Yojson.Safe.t option;  (** The JSON request body, sent as [application/json]. *)
 }
 
 let accept = "application/json, application/problem+json"
@@ -42,6 +44,7 @@ let url (client : Client.t) spec =
 let headers (client : Client.t) spec =
   [ ("Accept", accept); ("User-Agent", client.Client.user_agent) ]
   @ (match client.Client.token with Some token -> [ ("Authorization", "Bearer " ^ token) ] | None -> [])
+  @ (match spec.body with Some _ -> [ ("Content-Type", "application/json") ] | None -> [])
   @ List.filter_map (fun (name, value) -> Option.map (fun v -> (name, v)) value) spec.headers
 
 let parse body = try Ok (Yojson.Safe.from_string body) with Yojson.Json_error message -> Error message
@@ -49,9 +52,10 @@ let parse body = try Ok (Yojson.Safe.from_string body) with Yojson.Json_error me
 let send (client : Client.t) spec (decode : 'a Decode.t) : ('a * Meta.t, Error.t) result Lwt.t =
   let request =
     {
-      Transport.meth = "GET";
+      Transport.meth = spec.meth;
       url = url client spec;
       headers = headers client spec;
+      body = Option.map Yojson.Safe.to_string spec.body;
       timeout = client.Client.timeout;
     }
   in
