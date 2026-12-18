@@ -173,7 +173,9 @@ let test_resolve _ () =
   let* result = E.resolve (E.create ~transport base) "/About us" in
   ignore (ok result);
   Alcotest.(check string)
-    "both" (base ^ "/resolve?urlAlias=%2FAbout%20us&path=%2FAbout%20us") (request seen).E.Transport.url;
+    "both"
+    (base ^ "/resolve?urlAlias=%2FAbout%20us&path=%2FAbout%20us")
+    (request seen).E.Transport.url;
   Alcotest.(check string) "get" "GET" (request seen).E.Transport.meth;
   Alcotest.(check (option string)) "no body" None (request seen).E.Transport.body;
   Lwt.return_unit
@@ -210,7 +212,8 @@ let test_list_parameter _ () =
   let* result = E.Api.access_check (E.create ~transport base) [ "content/read"; "content/edit" ] in
   ignore (ok result);
   Alcotest.(check string)
-    "comma separated" (base ^ "/access/check?functions=content%2Fread%2Ccontent%2Fedit")
+    "comma separated"
+    (base ^ "/access/check?functions=content%2Fread%2Ccontent%2Fedit")
     (request seen).E.Transport.url;
   Lwt.return_unit
 
