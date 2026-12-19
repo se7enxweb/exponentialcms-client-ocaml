@@ -531,8 +531,10 @@ let editorial_diff ?to_ ?language ?if_none_match (client : Client.t) (object_id 
     [POST /editorial/objects/{objectId}/drafts] ([editorialDraftsCreate]). Optional: part of the feature set
     editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
     answers 404.
+    - [if_match]: The ETag of what the change is about, as the client read it: 412 conflict when it changed
+      since. Without it the change is not checked.
     - [body]: the JSON request body *)
-let editorial_drafts_create_with_meta ?body (client : Client.t) (object_id : int) :
+let editorial_drafts_create_with_meta ?if_match ?body (client : Client.t) (object_id : int) :
     (Models.Editorial_version.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
@@ -540,7 +542,7 @@ let editorial_drafts_create_with_meta ?body (client : Client.t) (object_id : int
       meth = "POST";
       path = "/editorial/objects/" ^ Request.segment (string_of_int object_id) ^ "/drafts";
       query = [];
-      headers = [];
+      headers = [ ("If-Match", if_match) ];
       accepts_language = false;
       accepts_image_aliases = false;
       body = Option.map Models.Editorial_drafts_create_request.to_yojson body;
@@ -549,9 +551,9 @@ let editorial_drafts_create_with_meta ?body (client : Client.t) (object_id : int
 
 (** Creates a draft of an object, from the current or a given version, in a language. The value of
     {!editorial_drafts_create_with_meta}. *)
-let editorial_drafts_create ?body (client : Client.t) (object_id : int) :
+let editorial_drafts_create ?if_match ?body (client : Client.t) (object_id : int) :
     (Models.Editorial_version.t, Error.t) result Lwt.t =
-  Lwt.map (Result.map fst) (editorial_drafts_create_with_meta ?body client object_id)
+  Lwt.map (Result.map fst) (editorial_drafts_create_with_meta ?if_match ?body client object_id)
 
 (** Who is editing an object: its drafts changed in the last hour, by version, language and author id.
     [GET /editorial/objects/{objectId}/editing] ([editorialEditing]). Optional: part of the feature set
@@ -826,6 +828,43 @@ let editorial_versions ?status ?limit ?offset ?if_none_match (client : Client.t)
   Lwt.map (Result.map fst)
     (editorial_versions_with_meta ?status ?limit ?offset ?if_none_match client object_id)
 
+(** Writes field values into a draft of the requester, the same version (no new one); the fields not given
+    keep their value (GraphQL updateDraft). [PATCH /editorial/objects/{objectId}/versions/{version}]
+    ([editorialDraftsUpdate]). The fields take the encoding of editorial.content.create (EditorialField). The
+    rules are content/edit: the author of the draft who may edit the object in the language. With If-Match
+    (the ETag of editorial.version, editorial.drafts.create or an earlier update): 412 conflict when the draft
+    changed since; nothing is written. The answer carries the new ETag. Optional: part of the feature set
+    editorial; a site that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\])
+    answers 404.
+    - [if_match]: The ETag of what the change is about, as the client read it: 412 conflict when it changed
+      since. Without it the change is not checked.
+    - [body]: the JSON request body *)
+let editorial_drafts_update_with_meta ?if_match (client : Client.t) (object_id : int) (version : int)
+    (body : Models.Editorial_drafts_update_request.t) :
+    (Models.Editorial_version.t * Meta.t, Error.t) result Lwt.t =
+  Request.send client
+    {
+      Request.operation = "editorialDraftsUpdate";
+      meth = "PATCH";
+      path =
+        "/editorial/objects/"
+        ^ Request.segment (string_of_int object_id)
+        ^ "/versions/"
+        ^ Request.segment (string_of_int version);
+      query = [];
+      headers = [ ("If-Match", if_match) ];
+      accepts_language = false;
+      accepts_image_aliases = false;
+      body = Some (Models.Editorial_drafts_update_request.to_yojson body);
+    }
+    Models.Editorial_version.of_yojson
+
+(** Writes field values into a draft of the requester, the same version (no new one); the fields not given
+    keep their value (GraphQL updateDraft). The value of {!editorial_drafts_update_with_meta}. *)
+let editorial_drafts_update ?if_match (client : Client.t) (object_id : int) (version : int)
+    (body : Models.Editorial_drafts_update_request.t) : (Models.Editorial_version.t, Error.t) result Lwt.t =
+  Lwt.map (Result.map fst) (editorial_drafts_update_with_meta ?if_match client object_id version body)
+
 (** One version of an object. [GET /editorial/objects/{objectId}/versions/{version}] ([editorialVersion]).
     Optional: part of the feature set editorial; a site that has not switched it on (rest.ini
     \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
@@ -949,9 +988,14 @@ let editorial_preview_token ?body (client : Client.t) (object_id : int) (version
 
 (** Publishes a draft of the requester through content/publish (its workflows, an approval or a
     wait-until-date event, apply). [POST /editorial/objects/{objectId}/versions/{version}/publish]
-    ([editorialDraftsPublish]). Optional: part of the feature set editorial; a site that has not switched it
-    on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404. *)
-let editorial_drafts_publish_with_meta (client : Client.t) (object_id : int) (version : int) :
+    ([editorialDraftsPublish]). Optimistic concurrency: with expectedVersion, 409 conflict when another
+    version than that one is published now; with If-Match (the ETag of the draft), 412 conflict when the draft
+    changed since it was read. Nothing is published then. Optional: part of the feature set editorial; a site
+    that has not switched it on (rest.ini \[ApiOperationSettings\] EnabledSetList\[\]) answers 404.
+    - [if_match]: The ETag of what the change is about, as the client read it: 412 conflict when it changed
+      since. Without it the change is not checked.
+    - [body]: the JSON request body *)
+let editorial_drafts_publish_with_meta ?if_match ?body (client : Client.t) (object_id : int) (version : int) :
     (Models.Editorial_schedule_result.t * Meta.t, Error.t) result Lwt.t =
   Request.send client
     {
@@ -964,18 +1008,18 @@ let editorial_drafts_publish_with_meta (client : Client.t) (object_id : int) (ve
         ^ Request.segment (string_of_int version)
         ^ "/publish";
       query = [];
-      headers = [];
+      headers = [ ("If-Match", if_match) ];
       accepts_language = false;
       accepts_image_aliases = false;
-      body = None;
+      body = Option.map Models.Editorial_drafts_publish_request.to_yojson body;
     }
     Models.Editorial_schedule_result.of_yojson
 
 (** Publishes a draft of the requester through content/publish (its workflows, an approval or a
     wait-until-date event, apply). The value of {!editorial_drafts_publish_with_meta}. *)
-let editorial_drafts_publish (client : Client.t) (object_id : int) (version : int) :
+let editorial_drafts_publish ?if_match ?body (client : Client.t) (object_id : int) (version : int) :
     (Models.Editorial_schedule_result.t, Error.t) result Lwt.t =
-  Lwt.map (Result.map fst) (editorial_drafts_publish_with_meta client object_id version)
+  Lwt.map (Result.map fst) (editorial_drafts_publish_with_meta ?if_match ?body client object_id version)
 
 (** Writes the publish and take-down dates into a draft of the requester, and publishes it to wait for the
     date when asked. [POST /editorial/objects/{objectId}/versions/{version}/schedule]
