@@ -69,6 +69,35 @@ let test_fields _ () =
   Alcotest.(check bool) "wrong type" true (Result.is_error (E.field content "title" E.Decode.int));
   Lwt.return_unit
 
+let test_nested_custom_tags _ () =
+  let transport, _ = stub (read "content.json") in
+  let client = E.create ~transport base in
+  let* result = E.Api.get_content client 57 in
+  let content = ok result in
+  (match E.field content "intro" M.Rich_text.of_yojson with
+  | Ok
+      (Some
+         { M.Rich_text.custom_tags = [ ({ M.Rich_text_custom_tag.children = [ quote ]; _ } as factbox) ]; _ })
+    ->
+      Alcotest.(check string) "tag" "factbox" factbox.M.Rich_text_custom_tag.name;
+      Alcotest.(check string) "tag in the tag" "quote" quote.M.Rich_text_custom_tag.name;
+      Alcotest.(check (list string))
+        "two levels down" [ "sub" ]
+        (List.map
+           (fun (t : M.Rich_text_custom_tag.t) -> t.M.Rich_text_custom_tag.name)
+           quote.M.Rich_text_custom_tag.children);
+      let json = M.Rich_text_custom_tag.to_yojson factbox in
+      Alcotest.(check bool) "encoded and decoded" true (M.Rich_text_custom_tag.of_yojson json = Ok factbox);
+      let stored =
+        Yojson.Safe.Util.(
+          Yojson.Safe.from_string (read "content.json")
+          |> member "fields" |> member "intro" |> member "customTags" |> index 0)
+      in
+      Alcotest.(check bool) "the JSON of the API" true (Yojson.Safe.equal stored json)
+  | Ok _ -> Alcotest.fail "not one custom tag with one tag in it"
+  | Error message -> Alcotest.fail message);
+  Lwt.return_unit
+
 let test_list_children _ () =
   let transport, seen = stub (read "page.json") in
   let client = E.create ~language:"eng-GB" ~image_aliases:"large" ~transport base in
@@ -294,6 +323,7 @@ let () =
            [
              Alcotest_lwt.test_case "get_content" `Quick test_get_content;
              Alcotest_lwt.test_case "fields" `Quick test_fields;
+             Alcotest_lwt.test_case "nested custom tags" `Quick test_nested_custom_tags;
              Alcotest_lwt.test_case "list_children" `Quick test_list_children;
              Alcotest_lwt.test_case "encoding" `Quick test_encoding;
              Alcotest_lwt.test_case "version" `Quick test_version;

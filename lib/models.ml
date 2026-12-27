@@ -7,22 +7,26 @@
 
 let ( let* ) = Result.bind
 
-(** Access_node. *)
+(** What the requester may do with one node. A node the requester may not read, or that does not exist,
+    answers read: false and every other member false or empty, so the two cannot be told apart. *)
 module Access_node = struct
   type t = {
-    node_id : int;  (** [nodeId] *)
-    read : bool;  (** [read] *)
-    edit : bool;  (** [edit] *)
-    remove : bool;  (** [remove] *)
-    hide : bool;  (** [hide] *)
-    move : bool;  (** Move it away (where to is checked per target). *)
-    add_location : bool;  (** [addLocation] *)
-    remove_location : bool;  (** [removeLocation] *)
-    create : bool;  (** Create something below it. *)
-    create_classes : string list;  (** The classes the requester may create below it (identifiers). *)
-    edit_languages : string list;  (** The languages of the content the requester may edit (locales). *)
-    create_languages : string list;  (** The languages the requester may add a translation in. *)
-    diff : bool;  (** Compare its versions. *)
+    node_id : int;  (** The node asked for. *)
+    read : bool;  (** Read it (content/read with its limitations). *)
+    edit : bool;  (** Edit its content (content/edit). *)
+    remove : bool;  (** Remove it (content/remove). *)
+    hide : bool;  (** Hide and reveal it (content/hide). *)
+    move : bool;  (** Move it away (content/move; where to is checked per target). *)
+    add_location : bool;  (** Place its content at one more location. *)
+    remove_location : bool;  (** Remove this location of its content. *)
+    create : bool;  (** Create something below it: true exactly when createClasses is not empty. *)
+    create_classes : string list;
+        (** The identifiers of the classes the requester may create below it (content/create with its class
+            and parent class limitations); empty when none. *)
+    edit_languages : string list;
+        (** The locales of the translations of its content the requester may edit (eng-GB ...). *)
+    create_languages : string list;  (** The locales the requester may add a translation of its content in. *)
+    diff : bool;  (** Compare the versions of its content (content/diff). *)
   }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
@@ -83,9 +87,12 @@ module Access_node = struct
          ])
 end
 
-(** Access_capabilities. *)
+(** The answer of access.capabilities: one item per node asked for, in the order asked, each node once. *)
 module Access_capabilities = struct
-  type t = { signed_in : bool;  (** [signedIn] *) nodes : Access_node.t list  (** [nodes] *) }
+  type t = {
+    signed_in : bool;  (** The request runs as a signed-in user (false: the anonymous user). *)
+    nodes : Access_node.t list;  (** One per distinct node id asked for, in the order of nodeIds. *)
+  }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Access_capabilities" input__ in
@@ -102,8 +109,9 @@ module Access_capabilities = struct
          ])
 end
 
-(** limited: by sections, subtrees, classes or the like, which are not answered. A value a newer installation
-    sends and this client does not know is [Other value]. *)
+(** yes: without limitations; limited: by sections, subtrees, classes or the like, which are not answered; no:
+    not at all, also for a module or function that does not exist. A value a newer installation sends and this
+    client does not know is [Other value]. *)
 module Access_result_access = struct
   type t =
     | Yes  (** [yes] *)
@@ -117,13 +125,14 @@ module Access_result_access = struct
   let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)
 end
 
-(** Access_result. *)
+(** Whether the requester holds one module function. *)
 module Access_result = struct
   type t = {
-    module_ : string;  (** [module] *)
-    function_ : string;  (** [function] *)
+    module_ : string;  (** The module asked for (content). *)
+    function_ : string;  (** The function asked for (create). *)
     access : Access_result_access.t;
-        (** limited: by sections, subtrees, classes or the like, which are not answered. *)
+        (** yes: without limitations; limited: by sections, subtrees, classes or the like, which are not
+            answered; no: not at all, also for a module or function that does not exist. *)
   }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
@@ -143,9 +152,10 @@ module Access_result = struct
          ])
 end
 
-(** Access_checks. *)
+(** The answer of access.check: one item per module/function pair asked for, in the order asked, each pair
+    once. *)
 module Access_checks = struct
-  type t = { items : Access_result.t list  (** [items] *) }
+  type t = { items : Access_result.t list  (** One per distinct pair of functions, in its order. *) }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
     let* members__ = Decode.obj "Access_checks" input__ in
@@ -2790,6 +2800,8 @@ module Operation_problem = struct
     request_id : string option;  (** [requestId] *)
     errors : Yojson.Safe.t list option;
         (** With code invalid (and some others): what failed, as sentences or as field and message. *)
+    current_version : int option;
+        (** With code conflict of a publish with expectedVersion: the version published now. *)
   }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
@@ -2801,7 +2813,8 @@ module Operation_problem = struct
     let* code = Decode.required members__ "code" Operation_problem_code.of_yojson in
     let* request_id = Decode.optional members__ "requestId" Decode.string in
     let* errors = Decode.optional members__ "errors" (Decode.list Decode.json) in
-    Ok { type_; title; status; detail; code; request_id; errors }
+    let* current_version = Decode.optional members__ "currentVersion" Decode.int in
+    Ok { type_; title; status; detail; code; request_id; errors; current_version }
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
@@ -2816,6 +2829,7 @@ module Operation_problem = struct
            Stdlib.Option.map
              (fun v -> ("errors", (fun v -> `List (Stdlib.List.map (fun (v : Yojson.Safe.t) -> v) v)) v))
              value__.errors;
+           Stdlib.Option.map (fun v -> ("currentVersion", (fun v -> `Int v) v)) value__.current_version;
          ])
 end
 
@@ -3063,6 +3077,77 @@ module Rating = struct
          ])
 end
 
+(** An attribute of a custom tag. *)
+module Rich_text_custom_tag_attribute = struct
+  type t = {
+    name : string;  (** [name] *)
+    type_ : string;  (** [type] *)
+    value : string option;
+        (** The value (true/false, an ISO date, a number as text); the default for an invalid stored value. *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Rich_text_custom_tag_attribute" input__ in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* type_ = Decode.required members__ "type" Decode.string in
+    let* value = Decode.optional members__ "value" Decode.string in
+    Ok { name; type_; value }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("type", (fun v -> `String v) value__.type_);
+           Some ("value", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.value);
+         ])
+end
+
+(** A custom tag of a rich text field (a <custom> of the stored XML): typed attributes for a library tag. *)
+module Rich_text_custom_tag = struct
+  type t = {
+    name : string;  (** The name as stored (an alias for an old tag id). *)
+    tag : string option;  (** The tag the name stands for; null for a tag the site does not define. *)
+    library : bool;  (** [library] *)
+    inline : bool;  (** [inline] *)
+    attributes : Rich_text_custom_tag_attribute.t list;  (** [attributes] *)
+    errors : string list;  (** [errors] *)
+    text : string option;  (** [text] *)
+    children : t list;  (** [children] *)
+  }
+
+  let rec of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Rich_text_custom_tag" input__ in
+    let* name = Decode.required members__ "name" Decode.string in
+    let* tag = Decode.optional members__ "tag" Decode.string in
+    let* library = Decode.required members__ "library" Decode.bool in
+    let* inline = Decode.required members__ "inline" Decode.bool in
+    let* attributes =
+      Decode.required members__ "attributes" (Decode.list Rich_text_custom_tag_attribute.of_yojson)
+    in
+    let* errors = Decode.required members__ "errors" (Decode.list Decode.string) in
+    let* text = Decode.optional members__ "text" Decode.string in
+    let* children = Decode.required members__ "children" (Decode.list of_yojson) in
+    Ok { name; tag; library; inline; attributes; errors; text; children }
+
+  let rec to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("name", (fun v -> `String v) value__.name);
+           Some ("tag", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.tag);
+           Some ("library", (fun v -> `Bool v) value__.library);
+           Some ("inline", (fun v -> `Bool v) value__.inline);
+           Some
+             ( "attributes",
+               (fun v -> `List (Stdlib.List.map Rich_text_custom_tag_attribute.to_yojson v))
+                 value__.attributes );
+           Some ("errors", (fun v -> `List (Stdlib.List.map (fun v -> `String v) v)) value__.errors);
+           Some ("text", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.text);
+           Some ("children", (fun v -> `List (Stdlib.List.map to_yojson v)) value__.children);
+         ])
+end
+
 (** A link of a rich text field (a <link> of the stored XML) and the address the site itself links to. *)
 module Rich_text_link = struct
   type t = {
@@ -3125,6 +3210,9 @@ module Rich_text = struct
         (** Every link of the stored XML, in the order of the document, with the address the site links to
             (resolved with the reader's rights; at most 500 links are resolved, the others have href null).
             The same as RichText.links in GraphQL. *)
+    custom_tags : Rich_text_custom_tag.t list;
+        (** The custom tags of the stored XML as data, in the order of the document. The same as
+            RichText.customTags in GraphQL. *)
   }
 
   let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
@@ -3133,7 +3221,8 @@ module Rich_text = struct
     let* text = Decode.optional members__ "text" Decode.string in
     let* xml = Decode.optional members__ "xml" Decode.string in
     let* links = Decode.required members__ "links" (Decode.list Rich_text_link.of_yojson) in
-    Ok { html; text; xml; links }
+    let* custom_tags = Decode.required members__ "customTags" (Decode.list Rich_text_custom_tag.of_yojson) in
+    Ok { html; text; xml; links; custom_tags }
 
   let to_yojson (value__ : t) : Yojson.Safe.t =
     `Assoc
@@ -3143,6 +3232,9 @@ module Rich_text = struct
            Some ("text", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.text);
            Some ("xml", (function None -> `Null | Some v -> (fun v -> `String v) v) value__.xml);
            Some ("links", (fun v -> `List (Stdlib.List.map Rich_text_link.to_yojson v)) value__.links);
+           Some
+             ( "customTags",
+               (fun v -> `List (Stdlib.List.map Rich_text_custom_tag.to_yojson v)) value__.custom_tags );
          ])
 end
 
@@ -3487,6 +3579,28 @@ module Editorial_translation_add_request = struct
          ])
 end
 
+(** Editorial_drafts_update_request. *)
+module Editorial_drafts_update_request = struct
+  type t = {
+    fields : Editorial_field.t list;  (** [fields] *)
+    language : string option;  (** A translation of the draft (default: the language the draft was made in). *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_drafts_update_request" input__ in
+    let* fields = Decode.required members__ "fields" (Decode.list Editorial_field.of_yojson) in
+    let* language = Decode.optional members__ "language" Decode.string in
+    Ok { fields; language }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [
+           Some ("fields", (fun v -> `List (Stdlib.List.map Editorial_field.to_yojson v)) value__.fields);
+           Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
+         ])
+end
+
 (** Editorial_preview_token_request. *)
 module Editorial_preview_token_request = struct
   type t = {
@@ -3507,6 +3621,24 @@ module Editorial_preview_token_request = struct
            Stdlib.Option.map (fun v -> ("language", (fun v -> `String v) v)) value__.language;
            Stdlib.Option.map (fun v -> ("ttl", (fun v -> `Int v) v)) value__.ttl;
          ])
+end
+
+(** Editorial_drafts_publish_request. *)
+module Editorial_drafts_publish_request = struct
+  type t = {
+    expected_version : int option;
+        (** The version that was published when the draft was read (the content's currentVersion). *)
+  }
+
+  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =
+    let* members__ = Decode.obj "Editorial_drafts_publish_request" input__ in
+    let* expected_version = Decode.optional members__ "expectedVersion" Decode.int in
+    Ok { expected_version }
+
+  let to_yojson (value__ : t) : Yojson.Safe.t =
+    `Assoc
+      (Stdlib.List.filter_map Stdlib.Fun.id
+         [ Stdlib.Option.map (fun v -> ("expectedVersion", (fun v -> `Int v) v)) value__.expected_version ])
 end
 
 (** Editorial_schedule_set_request. *)

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Updated: The client is generated from the kernel's core contract at schema `2d23bd247fa3`: `RichText` carries its
+  custom tags as data (`customTags`: name, attributes, text and the tags inside).
+- Added: `Api.editorial_drafts_update` writes field values into a draft; creating, updating and publishing a draft take
+  `?if_match` (412 when it changed since), and publishing takes a `?body` with the expected version.
+- Added: The generator knows a schema that refers to itself: `Models.Rich_text_custom_tag.t` is a recursive type with
+  recursive decoder and encoder.
+
 ## 0.0.2
 
 - Updated: The client is generated from the kernel's core contract `share/api/exponential-core.openapi.json`
