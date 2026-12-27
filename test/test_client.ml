@@ -75,12 +75,17 @@ let test_nested_custom_tags _ () =
   let* result = E.Api.get_content client 57 in
   let content = ok result in
   (match E.field content "intro" M.Rich_text.of_yojson with
-  | Ok (Some { M.Rich_text.custom_tags = [ ({ M.Rich_text_custom_tag.children = [ quote ]; _ } as factbox) ]; _ }) ->
+  | Ok
+      (Some
+         { M.Rich_text.custom_tags = [ ({ M.Rich_text_custom_tag.children = [ quote ]; _ } as factbox) ]; _ })
+    ->
       Alcotest.(check string) "tag" "factbox" factbox.M.Rich_text_custom_tag.name;
       Alcotest.(check string) "tag in the tag" "quote" quote.M.Rich_text_custom_tag.name;
       Alcotest.(check (list string))
         "two levels down" [ "sub" ]
-        (List.map (fun (t : M.Rich_text_custom_tag.t) -> t.M.Rich_text_custom_tag.name) quote.M.Rich_text_custom_tag.children);
+        (List.map
+           (fun (t : M.Rich_text_custom_tag.t) -> t.M.Rich_text_custom_tag.name)
+           quote.M.Rich_text_custom_tag.children);
       let json = M.Rich_text_custom_tag.to_yojson factbox in
       Alcotest.(check bool) "encoded and decoded" true (M.Rich_text_custom_tag.of_yojson json = Ok factbox);
       let stored =

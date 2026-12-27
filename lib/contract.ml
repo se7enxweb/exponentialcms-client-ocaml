@@ -2,15 +2,15 @@
 
 (** The contract this client was generated from, and the client's version. *)
 
-let schema_hash = "2d23bd247fa3"
 (** The schema hash of the contract ([x-exponential-schema-hash]); answers carry the server's in
     [X-Exponential-Schema]. *)
+let schema_hash = "2d23bd247fa3"
 
-let api_version = "1.0.0+2d23bd247fa3"
 (** [info.version] of the contract. *)
+let api_version = "1.0.0+2d23bd247fa3"
 
-let source_commit = "3e59a02d308022c3b8ef1ce6739a8275f91562aa"
 (** The commit of se7enxweb/exponential the contract was taken from. *)
+let source_commit = "3e59a02d308022c3b8ef1ce6739a8275f91562aa"
 
-let version = "0.0.2"
 (** The version of this client. *)
+let version = "0.0.2"
