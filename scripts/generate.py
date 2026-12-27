@@ -325,10 +325,20 @@ def ocaml_type(ir):
         "json": lambda: "Yojson.Safe.t",
         "fields": lambda: "(string * Yojson.Safe.t) list",
         "module": lambda: f"{ir[1]}.t",
+        "self": lambda: "t",
         "list": lambda: f"{wrap(ocaml_type(ir[1]))} list",
         "map": lambda: f"(string * {ocaml_type(ir[1])}) list",
         "option": lambda: f"{wrap(ocaml_type(ir[1]))} option",
     }[ir[0]]()
+
+
+def own(ir, module):
+    """`ir` as the module itself reads it: a reference to the module's own type is ("self",)."""
+    if ir == ("module", module):
+        return ("self",)
+    if ir[0] in ("list", "option", "map"):
+        return (ir[0], own(ir[1], module))
+    return ir
 
 
 def wrap(text):
@@ -344,6 +354,7 @@ def decoder(ir, prefix=""):
         "json": lambda: "Decode.json",
         "fields": lambda: "Decode.assoc",
         "module": lambda: f"{prefix}{ir[1]}.of_yojson",
+        "self": lambda: "of_yojson",
         "list": lambda: f"(Decode.list {decoder(ir[1], prefix)})",
         "map": lambda: f"(Decode.map {decoder(ir[1], prefix)})",
         "option": lambda: f"(Decode.nullable {decoder(ir[1], prefix)})",
@@ -361,6 +372,7 @@ def encoder(ir, prefix=""):
         "json": lambda: "(fun (v : Yojson.Safe.t) -> v)",
         "fields": lambda: "(fun v -> `Assoc v)",
         "module": lambda: f"{prefix}{ir[1]}.to_yojson",
+        "self": lambda: "to_yojson",
         "list": lambda: f"(fun v -> `List (Stdlib.List.map {encoder(ir[1], prefix)} v))",
         "map": lambda: f"(fun v -> `Assoc (Stdlib.List.map (fun (k, x) -> (k, {encoder(ir[1], prefix)} x)) v))",
         "option": lambda: f"(function None -> `Null | Some v -> {encoder(ir[1], prefix)} v)",
@@ -374,9 +386,10 @@ def ordered(contract):
         if module in done:
             return
         if module in visiting:
-            fail(f"the types around {module} refer to each other; recursive types are not supported")
+            fail(f"the types around {module} refer to each other; only a type that refers to itself is supported")
         visiting.add(module)
-        for dep in sorted(contract.deps[module]):
+        # a record that refers to itself is a recursive type with recursive functions in its own module
+        for dep in sorted(contract.deps[module] - ({module} if contract.types[module][0] == "record" else set())):
             visit(dep)
         visiting.discard(module)
         done.add(module)
@@ -417,6 +430,8 @@ def models(contract):
                        "  let to_yojson (value : t) : Yojson.Safe.t = `String (to_string value)\nend\n\n")
         else:
             fields, description = entry[1], entry[2]
+            fields = [(prop, field, own(ir, module), *rest) for prop, field, ir, *rest in fields]
+            rec = "rec " if module in contract.deps[module] else ""
             out.append(f"(** {doc(description) or module + '.'} *)\nmodule {module} = struct\n  type t = {{\n")
             for prop, field, ir, fdoc, fmt, _ in fields:
                 note = doc(fdoc)
@@ -424,7 +439,7 @@ def models(contract):
                     note = (note + " " if note else "") + "(RFC 3339 date and time)"
                 note = note or f"[{code(prop)}]"
                 out.append(f"    {field} : {ocaml_type(ir)};  (** {note} *)\n")
-            out.append("  }\n\n  let of_yojson (input__ : Yojson.Safe.t) : (t, string) result =\n"
+            out.append(f"  }}\n\n  let {rec}of_yojson (input__ : Yojson.Safe.t) : (t, string) result =\n"
                        f"    let* members__ = Decode.obj {json.dumps(module)} input__ in\n")
             for prop, field, ir, _, _, _ in fields:
                 if ir[0] == "option":
@@ -434,7 +449,7 @@ def models(contract):
             names = "; ".join(f for _, f, _, _, _, _ in fields)
             out.append(f"    Ok {{ {names} }}\n\n")
             # the encoder: a property that is not required and None is left out, a required one that is None is null
-            out.append("  let to_yojson (value__ : t) : Yojson.Safe.t =\n    `Assoc\n      (Stdlib.List.filter_map Stdlib.Fun.id\n         [\n")
+            out.append(f"  let {rec}to_yojson (value__ : t) : Yojson.Safe.t =\n    `Assoc\n      (Stdlib.List.filter_map Stdlib.Fun.id\n         [\n")
             for prop, field, ir, _, _, req in fields:
                 if ir[0] == "option" and not req:
                     out.append(f"           Stdlib.Option.map (fun v -> ({json.dumps(prop)}, {encoder(ir[1])} v)) value__.{field};\n")
